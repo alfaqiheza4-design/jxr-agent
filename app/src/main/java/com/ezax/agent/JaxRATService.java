@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
@@ -13,8 +14,10 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.util.Log;
 import android.widget.Toast;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 public class JaxRATService extends Service {
     private static final String CHANNEL_ID = "JaxRAT_Channel";
@@ -31,38 +34,51 @@ public class JaxRATService extends Service {
                 Boolean flashAvailable = characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
                 Integer facing = characteristics.get(CameraCharacteristics.LENS_FACING);
                 if (flashAvailable != null && flashAvailable && facing != null && facing == CameraCharacteristics.LENS_FACING_BACK) {
-                    cameraId = id; break;
+                    cameraId = id; 
+                    break;
                 }
             }
-        } catch (CameraAccessException e) { }
+        } catch (CameraAccessException e) { 
+            Log.e("JXR_ERROR", "Gagal dapet kamera: " + e.getMessage());
+        }
 
         createNotificationChannel();
         startForeground(1, getNotification());
-        
-        // MULAI WEBSOCKET
         SocketManager.connect(this);
     }
 
-    // Fungsi ini dipanggil sama SocketManager kalau ada perintah dari Web
     public void executeCommand(String cmd) {
+        Log.d("JXR_CMD", "Perintah diterima di Service: " + cmd); // LOG BARU
+
         new Handler(Looper.getMainLooper()).post(() -> {
             Toast.makeText(getApplicationContext(), "Cmd: " + cmd, Toast.LENGTH_SHORT).show();
         });
 
-        // LOGIKA SENTER UDAH DIBENERIN
         if (cmd.equals("senter_on")) { 
             setTorch(true); 
         } 
         else if (cmd.equals("senter_off")) { 
             setTorch(false); 
         } 
-        else if (cmd.equals("lock_screen")) {
-            // Logika buat ngunci layar target
-        }
     }
 
     private void setTorch(boolean state) {
-        try { if (cameraId != null) cameraManager.setTorchMode(cameraId, state); } catch (Exception e) { }
+        // Cek izin kamera dulu
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            Log.e("JXR_ERROR", "Izin kamera ditolak! Gak bisa nyalain senter.");
+            return;
+        }
+        
+        try { 
+            if (cameraId != null) {
+                cameraManager.setTorchMode(cameraId, state); 
+                Log.d("JXR_CMD", "Senter berhasil diubah ke: " + state); // LOG BARU
+            } else {
+                Log.e("JXR_ERROR", "Camera ID null, gak dapet kamera belakang.");
+            }
+        } catch (Exception e) { 
+            Log.e("JXR_ERROR", "Gagal nyalain senter: " + e.getMessage());
+        }
     }
 
     private void createNotificationChannel() {
@@ -78,7 +94,6 @@ public class JaxRATService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
     @Override public IBinder onBind(Intent intent) { return null; }
-    
     @Override
     public void onDestroy() {
         SocketManager.disconnect();
