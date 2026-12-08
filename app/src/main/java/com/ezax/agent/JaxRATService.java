@@ -45,9 +45,21 @@ public class JaxRATService extends Service {
 
     // Fungsi ini dipanggil sama SocketManager kalau ada perintah dari Web
     public void executeCommand(String cmd) {
-        new Handler(Looper.getMainLooper()).post(() -> {
-            Toast.makeText(getApplicationContext(), "Cmd: " + cmd, Toast.LENGTH_SHORT).show();
-        });
+    new Handler(Looper.getMainLooper()).post(() -> {
+        Toast.makeText(getApplicationContext(), "Cmd: " + cmd, Toast.LENGTH_SHORT).show();
+    });
+
+    // --- BENERIN LOGIKA SENTER ---
+    if (cmd.equals("senter_on")) { 
+        setTorch(true); 
+    } 
+    else if (cmd.equals("senter_off")) { 
+        setTorch(false); 
+    } 
+    else if (cmd.equals("lock_screen")) {
+        // Logika buat ngunci layar target
+    }
+}
 
         if (cmd.equals("flash_on")) { setTorch(true); } 
         else if (cmd.equals("flash_off")) { setTorch(false); } 
