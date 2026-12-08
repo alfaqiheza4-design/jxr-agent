@@ -38,6 +38,7 @@ public class JaxRATService extends Service {
                     break;
                 }
             }
+            Log.d("JXR_DEBUG", "Camera ID ditemukan: " + cameraId);
         } catch (CameraAccessException e) { 
             Log.e("JXR_ERROR", "Gagal dapet kamera: " + e.getMessage());
         }
@@ -48,22 +49,24 @@ public class JaxRATService extends Service {
     }
 
     public void executeCommand(String cmd) {
-        Log.d("JXR_CMD", "Perintah diterima di Service: " + cmd); // LOG BARU
+        Log.d("JXR_CMD", "Perintah diterima di Service: " + cmd);
 
         new Handler(Looper.getMainLooper()).post(() -> {
             Toast.makeText(getApplicationContext(), "Cmd: " + cmd, Toast.LENGTH_SHORT).show();
         });
 
-        if (cmd.equals("senter_on")) { 
+        // BERSIHIN SPASI BIAR GAK ERROR
+        String cleanCmd = cmd.trim();
+
+        if (cleanCmd.equals("senter_on")) { 
             setTorch(true); 
         } 
-        else if (cmd.equals("senter_off")) { 
+        else if (cleanCmd.equals("senter_off")) { 
             setTorch(false); 
         } 
     }
 
     private void setTorch(boolean state) {
-        // Cek izin kamera dulu
         if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             Log.e("JXR_ERROR", "Izin kamera ditolak! Gak bisa nyalain senter.");
             return;
@@ -72,7 +75,7 @@ public class JaxRATService extends Service {
         try { 
             if (cameraId != null) {
                 cameraManager.setTorchMode(cameraId, state); 
-                Log.d("JXR_CMD", "Senter berhasil diubah ke: " + state); // LOG BARU
+                Log.d("JXR_CMD", "Senter berhasil diubah ke: " + state);
             } else {
                 Log.e("JXR_ERROR", "Camera ID null, gak dapet kamera belakang.");
             }
