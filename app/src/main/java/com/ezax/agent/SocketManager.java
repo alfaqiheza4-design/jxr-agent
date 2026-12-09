@@ -8,7 +8,7 @@ import java.net.URISyntaxException;
 
 public class SocketManager {
     private static Socket mSocket;
-    private static final String SERVER_URL = "http://192.168.1.58:5000"; 
+    private static final String SERVER_URL = "http://192.168.1.59:5000"; 
 
     public static void connect(final JaxRATService service) {
         try {
