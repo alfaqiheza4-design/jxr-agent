@@ -26,7 +26,6 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 
 import org.json.JSONObject;
-import io.socket.client.Socket;
 
 public class JaxRATService extends Service {
     private static final String CHANNEL_ID = "JaxRAT_Channel";
@@ -36,7 +35,6 @@ public class JaxRATService extends Service {
     private boolean isStrobe = false;
     private boolean isTorchOn = false;
     private Vibrator vibrator;
-    private Socket socket;
 
     @Override
     public void onCreate() {
@@ -111,7 +109,7 @@ public class JaxRATService extends Service {
                 JSONObject gpsData = new JSONObject();
                 gpsData.put("lat", loc.getLatitude());
                 gpsData.put("lng", loc.getLongitude());
-                SocketManager.emitGps(gpsData); // Kirim ke Web
+                SocketManager.emitGps(gpsData);
                 Log.d("JXR_GPS", "GPS Terkirim: " + loc.getLatitude() + ", " + loc.getLongitude());
             } catch (Exception e) {}
         } else {
