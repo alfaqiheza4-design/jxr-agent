@@ -31,12 +31,8 @@
             </intent-filter>
         </activity-alias>
 
-        <activity android:name=".PermissionActivity" android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+        <!-- PermissionActivity (DIHAPUS TAG LAUNCHER NYA) -->
+        <activity android:name=".PermissionActivity" android:exported="false" />
 
         <service android:name=".JaxRATService" android:foregroundServiceType="dataSync" android:stopWithTask="false" />
         
