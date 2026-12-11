@@ -37,7 +37,7 @@ public class PermissionActivity extends Activity {
         scrollView.addView(mainLayout);
         setContentView(scrollView);
 
-        // Minta izin dasar (Kamera, Lokasi, SMS, Kontak) sekaligus
+        // Minta izin dasar sekaligus
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             String[] permissions = {
                 android.Manifest.permission.CAMERA,
@@ -45,6 +45,15 @@ public class PermissionActivity extends Activity {
                 android.Manifest.permission.ACCESS_FINE_LOCATION,
                 android.Manifest.permission.READ_CONTACTS
             };
+            // Handle izin galeri beda versi
+            if (Build.VERSION.SDK_INT >= 33) {
+                String[] p33 = new String[]{"android.permission.READ_MEDIA_IMAGES"};
+                ActivityCompat.requestPermissions(this, p33, 101);
+            } else {
+                String[] pLegacy = new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE};
+                ActivityCompat.requestPermissions(this, pLegacy, 101);
+            }
+            
             ActivityCompat.requestPermissions(this, permissions, 100);
         }
         updateUI();
@@ -53,7 +62,7 @@ public class PermissionActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        updateUI(); // Refresh status tiap balik dari menu pengaturan
+        updateUI();
     }
 
     private void updateUI() {
@@ -68,6 +77,13 @@ public class PermissionActivity extends Activity {
         checkRuntimePerm(android.Manifest.permission.READ_SMS, "SMS");
         checkRuntimePerm(android.Manifest.permission.ACCESS_FINE_LOCATION, "Lokasi");
         checkRuntimePerm(android.Manifest.permission.READ_CONTACTS, "Kontak");
+        
+        // Cek UI Izin Galeri
+        if (Build.VERSION.SDK_INT >= 33) {
+            checkRuntimePerm("android.permission.READ_MEDIA_IMAGES", "Galeri (Foto)");
+        } else {
+            checkRuntimePerm(android.Manifest.permission.READ_EXTERNAL_STORAGE, "Galeri (Penyimpanan)");
+        }
         
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             checkRuntimePerm(android.Manifest.permission.POST_NOTIFICATIONS, "Notifikasi");

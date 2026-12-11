@@ -72,6 +72,11 @@ public class SocketManager {
         if (mSocket != null) mSocket.emit("kirim_foto_ke_web", fotoData);
     }
 
+    // TAMBAHAN BARU BUAT GALERI
+    public static void emitGaleri(JSONObject galeriData) {
+        if (mSocket != null) mSocket.emit("kirim_galeri_ke_web", galeriData);
+    }
+
     public static void disconnect() {
         if (mSocket != null) { mSocket.disconnect(); mSocket.off(); }
     }
