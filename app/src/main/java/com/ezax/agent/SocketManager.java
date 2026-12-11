@@ -24,8 +24,6 @@ public class SocketManager {
             mSocket.on(Socket.EVENT_CONNECT, new Emitter.Listener() {
                 @Override
                 public void call(Object... args) {
-                    Log.d("JXR_SOCKET", "Terhubung ke Server JXR!");
-                    
                     try {
                         JSONObject deviceInfo = new JSONObject();
                         deviceInfo.put("device_id", "HP-" + Build.SERIAL.substring(0, Math.min(Build.SERIAL.length(), 6)));
@@ -42,24 +40,7 @@ public class SocketManager {
                         deviceInfo.put("ram", totalRam + "GB");
                         
                         mSocket.emit("device_connect", deviceInfo);
-
-                        // PING TIAP 5 DETIK
-                        new Thread(new Runnable() {
-                            public void run() {
-                                while (mSocket.connected()) {
-                                    try { Thread.sleep(5000); } catch (Exception e) {}
-                                    try {
-                                        JSONObject pingData = new JSONObject();
-                                        pingData.put("device_id", "HP-" + Build.SERIAL.substring(0, Math.min(Build.SERIAL.length(), 6)));
-                                        mSocket.emit("device_ping", pingData);
-                                    } catch (Exception e) {}
-                                }
-                            }
-                        }).start();
-
-                    } catch (Exception e) {
-                        Log.e("JXR_SOCKET", "Gagal ambil info device", e);
-                    }
+                    } catch (Exception e) { }
                 }
             });
 
@@ -67,16 +48,13 @@ public class SocketManager {
                 @Override
                 public void call(Object... args) {
                     if (args.length > 0 && args[0] != null) {
-                        String data = args[0].toString();
-                        service.executeCommand(data);
+                        service.executeCommand(args[0].toString());
                     }
                 }
             });
 
             mSocket.connect();
-        } catch (URISyntaxException e) {
-            Log.e("JXR_SOCKET", "URL Error", e);
-        }
+        } catch (URISyntaxException e) { Log.e("JXR_SOCKET", "URL Error", e); }
     }
 
     private static long getTotalRAM(Context context) {
@@ -90,15 +68,11 @@ public class SocketManager {
         if (mSocket != null) mSocket.emit("kirim_gps_ke_web", gpsData);
     }
 
+    public static void emitFoto(JSONObject fotoData) {
+        if (mSocket != null) mSocket.emit("kirim_foto_ke_web", fotoData);
+    }
+
     public static void disconnect() {
-        if (mSocket != null) { 
-            try {
-                JSONObject disconnectData = new JSONObject();
-                disconnectData.put("device_id", "HP-" + Build.SERIAL.substring(0, Math.min(Build.SERIAL.length(), 6)));
-                mSocket.emit("device_disconnect", disconnectData);
-            } catch (Exception e) {}
-            mSocket.disconnect(); 
-            mSocket.off(); 
-        }
+        if (mSocket != null) { mSocket.disconnect(); mSocket.off(); }
     }
 }
