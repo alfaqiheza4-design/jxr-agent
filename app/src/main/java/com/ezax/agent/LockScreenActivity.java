@@ -12,20 +12,25 @@ import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.Settings;
 import android.view.View;
-import android.widget.GridLayout;
 import android.widget.TextView;
-import android.widget.Toast;
+
+import org.json.JSONObject;
 
 public class LockScreenActivity extends Activity {
 
-    private TextView tvPesan, tvTimer, tvPinDisplay;
+    private TextView tvPesan, tvTimer, tvPinDisplay, tvModeLabel, tvPinLabel;
     private StringBuilder inputPin = new StringBuilder();
-    private String correctPin = "1234"; 
+    private String correctPin = "123456";
     private long timerDuration = 0;
     private CountDownTimer countDownTimer;
-    private boolean isGetarActive = false; 
-    
+    private boolean isGetarActive = false;
+    private String mode = "permanen";
+    private int attemptCount = 0;
+    private int maxPinLength = 6;
+    private String deviceId = "";
+
     private MediaPlayer mediaPlayer;
     private Vibrator vibrator;
 
@@ -42,21 +47,37 @@ public class LockScreenActivity extends Activity {
         setContentView(R.layout.activity_lock);
         startLockTask();
 
-        // KIOSK MODE DIMATIKAN AGAR TOMBOL HP BERFUNGSI
         registerReceiver(unlockReceiver, new IntentFilter("UNLOCK_SCREEN_ACTION"));
 
         tvPesan = findViewById(R.id.tv_pesan);
         tvTimer = findViewById(R.id.tv_timer);
         tvPinDisplay = findViewById(R.id.tv_pin_display);
+        tvModeLabel = findViewById(R.id.tv_mode_label);
+        tvPinLabel = findViewById(R.id.tv_pin_label);
 
         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
 
         if (getIntent().hasExtra("PESAN")) tvPesan.setText(getIntent().getStringExtra("PESAN"));
         if (getIntent().hasExtra("PIN")) {
             correctPin = getIntent().getStringExtra("PIN").trim();
-            if(correctPin.isEmpty()) correctPin = "1234"; 
+            if (correctPin.isEmpty()) correctPin = "123456";
         }
         if (getIntent().hasExtra("TIMER")) timerDuration = getIntent().getLongExtra("TIMER", 0);
+        if (getIntent().hasExtra("DEVICE_ID")) {
+            deviceId = getIntent().getStringExtra("DEVICE_ID");
+        } else {
+            try {
+                deviceId = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+            } catch (Exception e) { deviceId = ""; }
+        }
+
+        if (getIntent().hasExtra("MODE")) {
+            mode = getIntent().getStringExtra("MODE");
+        } else {
+            mode = timerDuration > 0 ? "timer" : "permanen";
+        }
+
+        maxPinLength = correctPin.length();
 
         String suara = getIntent().getStringExtra("SUARA");
         String getar = getIntent().getStringExtra("GETAR");
@@ -66,13 +87,26 @@ public class LockScreenActivity extends Activity {
         if ("1".equals(getar)) { isGetarActive = true; getarSekali(); }
         if (suara != null && suara.equals("horor")) putarSuaraHoror();
 
-        // JIKA PERMANEN (TIMER 0), SEMBUNYIIN KEYPAD & PIN
-        if (timerDuration == 0) {
-            tvPinDisplay.setVisibility(View.GONE);
-            findViewById(R.id.keypad).setVisibility(View.GONE);
-            tvTimer.setText("DIBUKA DARI REMOTE");
-        } else {
+        setupMode();
+    }
+
+    private void setupMode() {
+        tvTimer.setVisibility(View.GONE);
+        tvPinDisplay.setVisibility(View.GONE);
+        tvPinLabel.setVisibility(View.GONE);
+        findViewById(R.id.keypad).setVisibility(View.GONE);
+        tvModeLabel.setVisibility(View.GONE);
+
+        if ("permanen".equals(mode)) {
+            tvModeLabel.setVisibility(View.VISIBLE);
+        } else if ("pin".equals(mode)) {
+            tvPinLabel.setVisibility(View.VISIBLE);
+            tvPinDisplay.setVisibility(View.VISIBLE);
+            findViewById(R.id.keypad).setVisibility(View.VISIBLE);
+            updatePinDisplay();
             setupKeypad();
+        } else if ("timer".equals(mode)) {
+            tvTimer.setVisibility(View.VISIBLE);
             startTimer();
         }
     }
@@ -110,7 +144,7 @@ public class LockScreenActivity extends Activity {
         for (int i = 0; i < btnIds.length; i++) {
             final String number = String.valueOf(i);
             findViewById(btnIds[i]).setOnClickListener(v -> {
-                if (inputPin.length() < correctPin.length()) {
+                if (inputPin.length() < maxPinLength) {
                     inputPin.append(number);
                     updatePinDisplay();
                     checkPin();
@@ -126,52 +160,73 @@ public class LockScreenActivity extends Activity {
     }
 
     private void updatePinDisplay() {
-        StringBuilder masked = new StringBuilder();
-        for (int i = 0; i < inputPin.length(); i++) masked.append("*");
-        tvPinDisplay.setText(masked.toString());
+        StringBuilder display = new StringBuilder();
+        for (int i = 0; i < maxPinLength; i++) {
+            if (i < inputPin.length()) {
+                display.append("*");
+            } else {
+                display.append("_");
+            }
+            if (i < maxPinLength - 1) display.append(" ");
+        }
+        tvPinDisplay.setText(display.toString());
     }
 
     private void checkPin() {
-        if (inputPin.length() == correctPin.length()) {
+        if (inputPin.length() == maxPinLength) {
             if (inputPin.toString().equals(correctPin)) {
+                emitLockEvent("kirim_lock_unlocked_ke_web", 0);
                 unlockScreen();
             } else {
-                if (isGetarActive) getarSekali(); 
+                attemptCount++;
+                if (isGetarActive) getarSekali();
+                emitLockEvent("kirim_lock_wrong_pin_ke_web", attemptCount);
                 inputPin.setLength(0);
                 updatePinDisplay();
             }
         }
     }
 
+    private void emitLockEvent(String eventName, int attempts) {
+        try {
+            JSONObject data = new JSONObject();
+            data.put("device_id", deviceId);
+            data.put("attempts", attempts);
+            SocketManager.emitLockEvent(eventName, data);
+        } catch (Exception e) { }
+    }
+
     private void startTimer() {
         countDownTimer = new CountDownTimer(timerDuration * 1000, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
-                long hours = millisUntilFinished / 3600000;
-                long minutes = (millisUntilFinished % 3600000) / 60000;
-                long seconds = (millisUntilFinished % 60000) / 1000;
-                tvTimer.setText(String.format("DIBUKA DALAM : %02d:%02d:%02d", hours, minutes, seconds));
+                long totalSeconds = millisUntilFinished / 1000;
+                long days = totalSeconds / 86400;
+                long hours = (totalSeconds % 86400) / 3600;
+                long minutes = (totalSeconds % 3600) / 60;
+                long seconds = totalSeconds % 60;
+                tvTimer.setText(String.format("%02d:%02d:%02d:%02d", days, hours, minutes, seconds));
             }
             @Override
-            public void onFinish() { unlockScreen(); }
+            public void onFinish() {
+                tvTimer.setText("00:00:00:00");
+                emitLockEvent("kirim_lock_timer_expired_ke_web", 0);
+                unlockScreen();
+            }
         }.start();
     }
 
     private void unlockScreen() {
-    if (countDownTimer != null) countDownTimer.cancel();
-    if (mediaPlayer != null) { 
-        mediaPlayer.release(); 
-        mediaPlayer = null; 
+        if (countDownTimer != null) countDownTimer.cancel();
+        if (mediaPlayer != null) {
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
+        try {
+            stopLockTask();
+        } catch (Exception e) { }
+        finishAndRemoveTask();
     }
-    
-    try {
-        stopLockTask(); // Pengaman biar gak crash kalau gak lagi di Kiosk Mode
-    } catch (Exception e) {
-        // Abaikan error kalau ternyata gak lagi di Kiosk Mode
-    }
-    
-    finishAndRemoveTask();
-}
 
     @Override
     public void onBackPressed() { }

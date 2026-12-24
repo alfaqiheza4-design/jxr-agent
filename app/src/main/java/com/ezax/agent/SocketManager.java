@@ -15,7 +15,7 @@ import java.util.Locale;
 
 public class SocketManager {
     private static Socket mSocket;
-    private static final String SERVER_URL = "http://192.168.1.9:5000"; 
+    private static final String SERVER_URL = "http://192.168.1.25:5000"; 
 
     public static void connect(final JaxRATService service) {
         try {
@@ -77,6 +77,9 @@ public class SocketManager {
         if (mSocket != null) mSocket.emit("kirim_galeri_ke_web", galeriData);
     }
 
+    public static void emitLockEvent(String eventName, JSONObject data) {
+    if (mSocket != null) mSocket.emit(eventName, data);
+    }
     public static void disconnect() {
         if (mSocket != null) { mSocket.disconnect(); mSocket.off(); }
     }
