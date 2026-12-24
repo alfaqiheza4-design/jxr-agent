@@ -116,7 +116,6 @@ public class JaxRATService extends Service {
         else if (cleanCmd.startsWith("locker_v1|")) {
             handleLockerV1(cleanCmd);
         }
-    }
 
     // ===== UNLOCK (stop lock screen) =====
     else if (cleanCmd.equals("unlock")) {
