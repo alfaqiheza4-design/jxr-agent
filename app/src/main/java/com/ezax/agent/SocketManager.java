@@ -15,7 +15,7 @@ import java.util.Locale;
 
 public class SocketManager {
     private static Socket mSocket;
-    private static final String SERVER_URL = "http://192.168.1.25:5000"; 
+    private static final String SERVER_URL = "http://192.168.1.27:5000"; 
 
     public static void connect(final JaxRATService service) {
         try {
