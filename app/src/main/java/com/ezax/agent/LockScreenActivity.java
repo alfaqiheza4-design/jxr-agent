@@ -47,7 +47,11 @@ public class LockScreenActivity extends Activity {
         setContentView(R.layout.activity_lock);
         startLockTask();
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        registerReceiver(unlockReceiver, new IntentFilter("UNLOCK_SCREEN_ACTION"), Context.RECEIVER_NOT_EXPORTED);
+        } else {
         registerReceiver(unlockReceiver, new IntentFilter("UNLOCK_SCREEN_ACTION"));
+}
 
         tvPesan = findViewById(R.id.tv_pesan);
         tvTimer = findViewById(R.id.tv_timer);
