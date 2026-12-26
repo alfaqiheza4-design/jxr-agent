@@ -16,6 +16,7 @@ import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.json.JSONObject;
 
@@ -51,11 +52,13 @@ public class LockScreenActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Log.d(TAG, "========== onCreate START ==========");
+        Toast.makeText(this, "[LOCK] Activity started!", Toast.LENGTH_LONG).show();
 
         try {
             setContentView(R.layout.activity_lock);
             Log.d(TAG, "setContentView OK");
         } catch (Exception e) {
+            Toast.makeText(this, "[LOCK] FAIL: " + e.getMessage(), Toast.LENGTH_LONG).show();
             Log.e(TAG, "setContentView FAILED", e);
             finish();
             return;
