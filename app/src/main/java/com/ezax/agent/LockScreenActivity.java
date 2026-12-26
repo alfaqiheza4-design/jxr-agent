@@ -16,18 +16,11 @@ import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import org.json.JSONObject;
 
-import java.io.FileWriter;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
-
 public class LockScreenActivity extends Activity {
     private static final String TAG = "JXR_LOCK";
-    private static final String LOG_FILE = "/sdcard/jxr_debug.log";
 
     private TextView tvPesan, tvTimer, tvPinDisplay, tvModeLabel, tvPinLabel, tvTitle;
     private View warningIcon, keypad;
@@ -47,12 +40,8 @@ public class LockScreenActivity extends Activity {
     private boolean receiverRegistered = false;
 
     private void writeLog(String msg) {
-        try {
-            String time = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
-            FileWriter fw = new FileWriter(LOG_FILE, true);
-            fw.write("[" + time + "] [LOCKSCREEN] " + msg + "\n");
-            fw.close();
-        } catch (Exception e) { }
+        Log.d(TAG, msg);
+        JaxRATService.writeLog("LOCKSCREEN", msg);
     }
 
     private BroadcastReceiver unlockReceiver = new BroadcastReceiver() {
@@ -68,22 +57,18 @@ public class LockScreenActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         writeLog("========== onCreate START ==========");
-        Log.d(TAG, "========== onCreate START ==========");
-        Toast.makeText(this, "[LOCK] Activity started!", Toast.LENGTH_LONG).show();
 
         try {
             setContentView(R.layout.activity_lock);
             writeLog("setContentView OK");
         } catch (Throwable e) {
-            String err = e.getClass().getSimpleName() + " | " + e.getMessage();
-            writeLog("setContentView FAIL: " + err);
+            writeLog("setContentView FAIL: " + e.getClass().getSimpleName() + " | " + e.getMessage());
             StringBuilder sb = new StringBuilder();
             for (StackTraceElement el : e.getStackTrace()) {
                 sb.append("  at ").append(el.toString()).append("\n");
                 if (sb.length() > 800) break;
             }
             writeLog("Stack:\n" + sb.toString());
-            Toast.makeText(this, "[LOCK] FAIL: " + e.getMessage(), Toast.LENGTH_LONG).show();
             finish();
             return;
         }
