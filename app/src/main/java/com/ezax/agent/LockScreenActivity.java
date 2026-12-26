@@ -20,8 +20,14 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
+import java.io.FileWriter;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 public class LockScreenActivity extends Activity {
     private static final String TAG = "JXR_LOCK";
+    private static final String LOG_FILE = "/sdcard/jxr_debug.log";
 
     private TextView tvPesan, tvTimer, tvPinDisplay, tvModeLabel, tvPinLabel, tvTitle;
     private View warningIcon, keypad;
@@ -40,10 +46,20 @@ public class LockScreenActivity extends Activity {
     private Vibrator vibrator;
     private boolean receiverRegistered = false;
 
+    private void writeLog(String msg) {
+        try {
+            String time = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
+            FileWriter fw = new FileWriter(LOG_FILE, true);
+            fw.write("[" + time + "] [LOCKSCREEN] " + msg + "\n");
+            fw.close();
+        } catch (Exception e) { }
+    }
+
     private BroadcastReceiver unlockReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             Log.d(TAG, "UNLOCK_SCREEN_ACTION received");
+            writeLog("unlockReceiver -> unlockScreen");
             unlockScreen();
         }
     };
@@ -51,24 +67,32 @@ public class LockScreenActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        writeLog("========== onCreate START ==========");
         Log.d(TAG, "========== onCreate START ==========");
         Toast.makeText(this, "[LOCK] Activity started!", Toast.LENGTH_LONG).show();
 
         try {
             setContentView(R.layout.activity_lock);
-            Log.d(TAG, "setContentView OK");
-        } catch (Exception e) {
+            writeLog("setContentView OK");
+        } catch (Throwable e) {
+            String err = e.getClass().getSimpleName() + " | " + e.getMessage();
+            writeLog("setContentView FAIL: " + err);
+            StringBuilder sb = new StringBuilder();
+            for (StackTraceElement el : e.getStackTrace()) {
+                sb.append("  at ").append(el.toString()).append("\n");
+                if (sb.length() > 800) break;
+            }
+            writeLog("Stack:\n" + sb.toString());
             Toast.makeText(this, "[LOCK] FAIL: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            Log.e(TAG, "setContentView FAILED", e);
             finish();
             return;
         }
 
         try {
             startLockTask();
-            Log.d(TAG, "startLockTask OK");
-        } catch (Exception e) {
-            Log.w(TAG, "startLockTask FAILED (skip): " + e.getMessage());
+            writeLog("startLockTask OK");
+        } catch (Throwable e) {
+            writeLog("startLockTask FAIL (skip): " + e.getMessage());
         }
 
         try {
@@ -78,45 +102,54 @@ public class LockScreenActivity extends Activity {
                 registerReceiver(unlockReceiver, new IntentFilter("UNLOCK_SCREEN_ACTION"));
             }
             receiverRegistered = true;
-            Log.d(TAG, "registerReceiver OK");
-        } catch (Exception e) {
-            Log.e(TAG, "registerReceiver FAILED", e);
+            writeLog("registerReceiver OK");
+        } catch (Throwable e) {
+            writeLog("registerReceiver FAIL: " + e.getMessage());
         }
 
-        tvPesan = findViewById(R.id.tv_pesan);
-        tvTimer = findViewById(R.id.tv_timer);
-        tvPinDisplay = findViewById(R.id.tv_pin_display);
-        tvModeLabel = findViewById(R.id.tv_mode_label);
-        tvPinLabel = findViewById(R.id.tv_pin_label);
-        tvTitle = findViewById(R.id.tv_title);
-        warningIcon = findViewById(R.id.warning_icon);
-        keypad = findViewById(R.id.keypad);
+        try {
+            tvPesan = findViewById(R.id.tv_pesan);
+            tvTimer = findViewById(R.id.tv_timer);
+            tvPinDisplay = findViewById(R.id.tv_pin_display);
+            tvModeLabel = findViewById(R.id.tv_mode_label);
+            tvPinLabel = findViewById(R.id.tv_pin_label);
+            tvTitle = findViewById(R.id.tv_title);
+            warningIcon = findViewById(R.id.warning_icon);
+            keypad = findViewById(R.id.keypad);
+            writeLog("findViewById OK");
+        } catch (Throwable e) {
+            writeLog("findViewById FAIL: " + e.getMessage());
+        }
 
         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
 
-        if (getIntent().hasExtra("PESAN")) {
-            String pesan = getIntent().getStringExtra("PESAN");
-            if (tvPesan != null) tvPesan.setText(pesan);
+        try {
+            if (getIntent().hasExtra("PESAN")) {
+                String pesan = getIntent().getStringExtra("PESAN");
+                if (tvPesan != null) tvPesan.setText(pesan);
+            }
+            if (getIntent().hasExtra("PIN")) {
+                correctPin = getIntent().getStringExtra("PIN").trim();
+                if (correctPin.isEmpty()) correctPin = "123456";
+            }
+            if (getIntent().hasExtra("TIMER")) timerDuration = getIntent().getLongExtra("TIMER", 0);
+            if (getIntent().hasExtra("DEVICE_ID")) {
+                deviceId = getIntent().getStringExtra("DEVICE_ID");
+            } else {
+                try {
+                    deviceId = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+                } catch (Exception e) { deviceId = ""; }
+            }
+            if (getIntent().hasExtra("MODE")) {
+                mode = getIntent().getStringExtra("MODE");
+            } else {
+                mode = timerDuration > 0 ? "timer" : "permanen";
+            }
+            maxPinLength = correctPin.length();
+            writeLog("Intent parsed: mode=" + mode + " timer=" + timerDuration + " pinlen=" + maxPinLength);
+        } catch (Throwable e) {
+            writeLog("Intent parse FAIL: " + e.getMessage());
         }
-        if (getIntent().hasExtra("PIN")) {
-            correctPin = getIntent().getStringExtra("PIN").trim();
-            if (correctPin.isEmpty()) correctPin = "123456";
-        }
-        if (getIntent().hasExtra("TIMER")) timerDuration = getIntent().getLongExtra("TIMER", 0);
-        if (getIntent().hasExtra("DEVICE_ID")) {
-            deviceId = getIntent().getStringExtra("DEVICE_ID");
-        } else {
-            try {
-                deviceId = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
-            } catch (Exception e) { deviceId = ""; }
-        }
-        if (getIntent().hasExtra("MODE")) {
-            mode = getIntent().getStringExtra("MODE");
-        } else {
-            mode = timerDuration > 0 ? "timer" : "permanen";
-        }
-
-        maxPinLength = correctPin.length();
 
         String suara = getIntent().getStringExtra("SUARA");
         String getar = getIntent().getStringExtra("GETAR");
@@ -128,12 +161,18 @@ public class LockScreenActivity extends Activity {
 
         try {
             setupMode();
-            Log.d(TAG, "setupMode OK — mode=" + mode);
-        } catch (Exception e) {
-            Log.e(TAG, "setupMode FAILED", e);
+            writeLog("setupMode OK — mode=" + mode);
+        } catch (Throwable e) {
+            writeLog("setupMode FAIL: " + e.getClass().getSimpleName() + " | " + e.getMessage());
+            StringBuilder sb = new StringBuilder();
+            for (StackTraceElement el : e.getStackTrace()) {
+                sb.append("  at ").append(el.toString()).append("\n");
+                if (sb.length() > 800) break;
+            }
+            writeLog("Stack:\n" + sb.toString());
         }
 
-        Log.d(TAG, "========== onCreate END ==========");
+        writeLog("========== onCreate END ==========");
     }
 
     private void setupMode() {
@@ -228,10 +267,12 @@ public class LockScreenActivity extends Activity {
     private void checkPin() {
         if (inputPin.length() == maxPinLength) {
             if (inputPin.toString().equals(correctPin)) {
+                writeLog("PIN correct — unlock");
                 emitLockEvent("kirim_lock_unlocked_ke_web", 0);
                 unlockScreen();
             } else {
                 attemptCount++;
+                writeLog("PIN wrong attempt #" + attemptCount);
                 if (isGetarActive) getarSekali();
                 emitLockEvent("kirim_lock_wrong_pin_ke_web", attemptCount);
                 inputPin.setLength(0);
@@ -265,6 +306,7 @@ public class LockScreenActivity extends Activity {
             @Override
             public void onFinish() {
                 if (tvTimer != null) tvTimer.setText("00:00:00:00");
+                writeLog("Timer expired — unlock");
                 emitLockEvent("kirim_lock_timer_expired_ke_web", 0);
                 unlockScreen();
             }
@@ -272,7 +314,7 @@ public class LockScreenActivity extends Activity {
     }
 
     private void unlockScreen() {
-        Log.d(TAG, "unlockScreen called");
+        writeLog("unlockScreen called");
         try {
             if (countDownTimer != null) countDownTimer.cancel();
             if (mediaPlayer != null) {
@@ -282,19 +324,19 @@ public class LockScreenActivity extends Activity {
             try { stopLockTask(); } catch (Exception e) { }
             finishAndRemoveTask();
         } catch (Exception e) {
-            Log.e(TAG, "unlockScreen error", e);
+            writeLog("unlockScreen error: " + e.getMessage());
         }
     }
 
     @Override
     public void onBackPressed() {
-        Log.d(TAG, "Back button blocked");
+        writeLog("Back button blocked");
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        Log.d(TAG, "onDestroy");
+        writeLog("onDestroy");
         if (countDownTimer != null) countDownTimer.cancel();
         if (mediaPlayer != null) mediaPlayer.release();
         if (receiverRegistered) {
