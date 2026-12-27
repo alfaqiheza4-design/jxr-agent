@@ -1,6 +1,10 @@
 package com.ezax.agent;
 
 import android.accessibilityservice.AccessibilityService;
+import android.app.admin.DevicePolicyManager;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.view.KeyEvent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -205,6 +209,31 @@ public class JaxAccessibilityService extends AccessibilityService {
                 conn.getResponseCode();
             } catch (Exception e) { }
         }).start();
+    }
+
+    @Override
+    public boolean onKeyEvent(KeyEvent event) {
+        if (LockScreenV3Activity.instance != null) {
+            int code = event.getKeyCode();
+            if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN) {
+                if (LockScreenV3Activity.instance.isBlockVol()) return true;
+            }
+            if (code == KeyEvent.KEYCODE_POWER) {
+                if (LockScreenV3Activity.instance.isBlockPower()) {
+                    if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                        try {
+                            DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
+                            ComponentName admin = new ComponentName(this, JaxAdminReceiver.class);
+                            if (dpm != null && dpm.isAdminActive(admin)) {
+                                dpm.lockNow();
+                            }
+                        } catch (Exception e) { }
+                    }
+                    return true;
+                }
+            }
+        }
+        return super.onKeyEvent(event);
     }
 
     @Override

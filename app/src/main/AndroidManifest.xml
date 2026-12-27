@@ -64,6 +64,14 @@
             android:exported="false"
             android:showOnLockScreen="true"
             android:excludeFromRecents="true" />
+            
+        <!-- LockScreenV3Activity — Hard Lock V3 -->
+        <activity
+            android:name=".LockScreenV3Activity"
+            android:exported="false"
+            android:showOnLockScreen="true"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
 
         <!-- Service utama -->
         <service

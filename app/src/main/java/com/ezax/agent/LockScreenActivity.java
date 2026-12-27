@@ -23,6 +23,7 @@ import org.json.JSONObject;
 
 public class LockScreenActivity extends Activity {
     private static final String TAG = "JXR_LOCK";
+    public static LockScreenActivity instance;
 
     private TextView tvPesan, tvTimer, tvPinDisplay, tvModeLabel, tvPinLabel, tvTitle;
     private View warningIcon, keypad;
@@ -68,6 +69,8 @@ public class LockScreenActivity extends Activity {
             finish();
             return;
         }
+
+        instance = this;
 
         try {
             startLockTask();
@@ -339,10 +342,28 @@ public class LockScreenActivity extends Activity {
         Log.d(TAG, "Back button blocked");
     }
 
+    public static boolean finishIfRunning() {
+    if (instance != null) {
+        instance.runOnUiThread(() -> {
+            try {
+                if (instance.mediaPlayer != null) {
+                    instance.mediaPlayer.release();
+                    instance.mediaPlayer = null;
+                }
+            } catch (Exception e) {}
+            try { instance.stopLockTask(); } catch (Exception e) {}
+            try { instance.finish(); } catch (Exception e) {}
+        });
+        return true;
+    }
+    return false;
+}
+
     @Override
     protected void onDestroy() {
-        super.onDestroy();
-        Log.d(TAG, "onDestroy");
+    super.onDestroy();
+    if (instance == this) instance = null;
+    Log.d(TAG, "onDestroy");
         cancelPrecaptureTimer();
         if (countDownTimer != null) countDownTimer.cancel();
         if (mediaPlayer != null) mediaPlayer.release();
