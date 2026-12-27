@@ -8,9 +8,11 @@ import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.hardware.camera2.CameraManager;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
-import android.media.Ringtone;
+import android.media.MediaPlayer;
 import android.media.RingtoneManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CountDownTimer;
@@ -57,7 +59,7 @@ public class LockScreenV3Activity extends Activity {
     private ImageView ivLogo;
     private View btnBuka;
 
-    private Ringtone currentRingtone;
+    private MediaPlayer soundPlayer;
     private Vibrator vibrator;
     private Handler strobeHandler;
     private Runnable strobeRunnable;
@@ -83,6 +85,7 @@ public class LockScreenV3Activity extends Activity {
         pesan = intent.getStringExtra("PESAN") != null ? intent.getStringExtra("PESAN") : "SYSTEM LOCKED";
         password = intent.getStringExtra("PASSWORD") != null ? intent.getStringExtra("PASSWORD") : "";
         String logoB64 = intent.getStringExtra("LOGO_B64");
+        Log.d(TAG, "LOGO_B64 len: " + (logoB64 == null ? "null" : logoB64.length()));
         blockVol = intent.getBooleanExtra("BLOCKVOL", true);
         blockBack = intent.getBooleanExtra("BLOCKBACK", true);
         blockPower = intent.getBooleanExtra("BLOCKPOWER", true);
@@ -120,9 +123,11 @@ public class LockScreenV3Activity extends Activity {
                 String pure = logoB64.contains(",") ? logoB64.substring(logoB64.indexOf(",") + 1) : logoB64;
                 byte[] bytes = Base64.decode(pure, Base64.DEFAULT);
                 Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                if (bmp != null) ivLogo.setImageBitmap(bmp);
+                Log.d(TAG, "logo decode: bytes=" + bytes.length + " bmp=" + (bmp != null ? (bmp.getWidth() + "x" + bmp.getHeight()) : "null"));
+       if (bmp != null) ivLogo.setImageBitmap(bmp);
             } catch (Exception e) {
                 Log.e(TAG, "logo decode err", e);
+            
             }
         }
 
@@ -180,15 +185,27 @@ public class LockScreenV3Activity extends Activity {
         } catch (Exception e) { Log.e(TAG, "vibrate err", e); }
 
         try {
-            if (soundOn) {
-                currentRingtone = RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
-                if (currentRingtone != null) {
-                    if (Build.VERSION.SDK_INT >= 28) currentRingtone.setLooping(true);
-                    currentRingtone.play();
-                }
-            }
+    if (soundOn) {
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (am != null) {
+            int maxAlarm = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
+            am.setStreamVolume(AudioManager.STREAM_ALARM, maxAlarm, 0);
+        }
+        Uri alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+        if (alarmUri == null) alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+        if (alarmUri != null) {
+            soundPlayer = new MediaPlayer();
+            soundPlayer.setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build());
+            soundPlayer.setDataSource(this, alarmUri);
+            soundPlayer.setLooping(true);
+            soundPlayer.prepare();
+            soundPlayer.start();
+        }
+    }
         } catch (Exception e) { Log.e(TAG, "sound err", e); }
-
         try {
             if (strobeOn) {
                 cameraManager = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
@@ -329,7 +346,7 @@ public class LockScreenV3Activity extends Activity {
         if (instance == this) instance = null;
         try { unregisterReceiver(unlockReceiver); } catch (Exception e) {}
         if (cooldownTimer != null) cooldownTimer.cancel();
-        try { if (currentRingtone != null) currentRingtone.stop(); } catch (Exception e) {}
+        try { if (soundPlayer != null) { soundPlayer.stop(); soundPlayer.release(); soundPlayer = null; } } catch (Exception e) {}
         try { if (vibrator != null) vibrator.cancel(); } catch (Exception e) {}
         try { if (strobeHandler != null && strobeRunnable != null) strobeHandler.removeCallbacks(strobeRunnable); } catch (Exception e) {}
         try { if (cameraManager != null && torchId != null) cameraManager.setTorchMode(torchId, false); } catch (Exception e) {}
