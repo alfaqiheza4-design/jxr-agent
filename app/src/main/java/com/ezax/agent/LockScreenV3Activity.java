@@ -1,0 +1,337 @@
+package com.ezax.agent;
+
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.hardware.camera2.CameraManager;
+import android.media.AudioManager;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.CountDownTimer;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.provider.Settings;
+import android.text.InputType;
+import android.util.Base64;
+import android.util.Log;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import org.json.JSONObject;
+
+public class LockScreenV3Activity extends Activity {
+    private static final String TAG = "LockScreenV3";
+    public static final String ACTION_UNLOCK_V3 = "com.ezax.agent.UNLOCK_V3";
+    public static LockScreenV3Activity instance;
+
+    private String password = "";
+    private String pesan = "SYSTEM LOCKED";
+    private boolean blockVol = true, blockBack = true, blockPower = true, blockScreenshot = true;
+    private boolean kiosk = true, blockHome = false, blockRecent = false, blockNotif = false;
+    private int maxAttempts = 5;
+    private String counterAction = "notify";
+    private int delaySec = 30;
+    private boolean soundOn = false, volOn = false, vibrateOn = false, strobeOn = false;
+
+    private int attemptCount = 0;
+    private boolean lockedOut = false;
+    private boolean cooldown = false;
+    private CountDownTimer cooldownTimer;
+
+    private EditText etPassword;
+    private TextView tvTimer;
+    private TextView tvPesan;
+    private ImageView ivLogo;
+    private View btnBuka;
+
+    private Ringtone currentRingtone;
+    private Vibrator vibrator;
+    private Handler strobeHandler;
+    private Runnable strobeRunnable;
+    private CameraManager cameraManager;
+    private String torchId;
+
+    private BroadcastReceiver unlockReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (ACTION_UNLOCK_V3.equals(intent.getAction())) {
+                finishAndUnlock();
+            }
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        instance = this;
+        setContentView(R.layout.activity_lock_v3);
+
+        Intent intent = getIntent();
+        pesan = intent.getStringExtra("PESAN") != null ? intent.getStringExtra("PESAN") : "SYSTEM LOCKED";
+        password = intent.getStringExtra("PASSWORD") != null ? intent.getStringExtra("PASSWORD") : "";
+        String logoB64 = intent.getStringExtra("LOGO_B64");
+        blockVol = intent.getBooleanExtra("BLOCKVOL", true);
+        blockBack = intent.getBooleanExtra("BLOCKBACK", true);
+        blockPower = intent.getBooleanExtra("BLOCKPOWER", true);
+        blockScreenshot = intent.getBooleanExtra("BLOCKSCREENSHOT", true);
+        kiosk = intent.getBooleanExtra("KIOSK", true);
+        blockHome = intent.getBooleanExtra("BLOCKHOME", kiosk);
+        blockRecent = intent.getBooleanExtra("BLOCKRECENT", kiosk);
+        blockNotif = intent.getBooleanExtra("BLOCKNOTIF", kiosk);
+        maxAttempts = intent.getIntExtra("MAXATTEMPTS", 5);
+        counterAction = intent.getStringExtra("COUNTERACTION") != null ? intent.getStringExtra("COUNTERACTION") : "notify";
+        delaySec = intent.getIntExtra("DELAYSEC", 30);
+        soundOn = intent.getBooleanExtra("SOUND", false);
+        volOn = intent.getBooleanExtra("VOL", false);
+        vibrateOn = intent.getBooleanExtra("VIBRATE", false);
+        strobeOn = intent.getBooleanExtra("STROBE", false);
+
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+        if (blockScreenshot) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
+
+        ivLogo = findViewById(R.id.v3_logo);
+        tvPesan = findViewById(R.id.v3_pesan);
+        etPassword = findViewById(R.id.v3_password);
+        btnBuka = findViewById(R.id.v3_btn_buka);
+        tvTimer = findViewById(R.id.v3_timer);
+
+        tvPesan.setText(pesan.toUpperCase());
+
+        if (logoB64 != null && !logoB64.isEmpty()) {
+            try {
+                String pure = logoB64.contains(",") ? logoB64.substring(logoB64.indexOf(",") + 1) : logoB64;
+                byte[] bytes = Base64.decode(pure, Base64.DEFAULT);
+                Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                if (bmp != null) ivLogo.setImageBitmap(bmp);
+            } catch (Exception e) {
+                Log.e(TAG, "logo decode err", e);
+            }
+        }
+
+        etPassword.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        etPassword.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                attemptUnlock();
+                return true;
+            }
+            return false;
+        });
+
+        btnBuka.setOnClickListener(v -> attemptUnlock());
+
+        if (kiosk && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            try {
+                startLockTask();
+            } catch (Exception e) {
+                Log.e(TAG, "kiosk err", e);
+            }
+        }
+
+        IntentFilter f = new IntentFilter(ACTION_UNLOCK_V3);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(unlockReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(unlockReceiver, f);
+        }
+
+        applyToggles();
+    }
+
+    private void applyToggles() {
+        try {
+            if (volOn) {
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                if (am != null) {
+                    am.setStreamVolume(AudioManager.STREAM_MUSIC, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0);
+                }
+            }
+        } catch (Exception e) { Log.e(TAG, "vol err", e); }
+
+        try {
+            if (vibrateOn) {
+                vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (vibrator != null) {
+                    long[] pattern = {0, 500, 200};
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0));
+                    } else {
+                        vibrator.vibrate(pattern, 0);
+                    }
+                }
+            }
+        } catch (Exception e) { Log.e(TAG, "vibrate err", e); }
+
+        try {
+            if (soundOn) {
+                currentRingtone = RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+                if (currentRingtone != null) {
+                    if (Build.VERSION.SDK_INT >= 28) currentRingtone.setLooping(true);
+                    currentRingtone.play();
+                }
+            }
+        } catch (Exception e) { Log.e(TAG, "sound err", e); }
+
+        try {
+            if (strobeOn) {
+                cameraManager = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
+                if (cameraManager != null) {
+                    String[] ids = cameraManager.getCameraIdList();
+                    if (ids.length > 0) {
+                        torchId = ids[0];
+                        strobeHandler = new Handler(Looper.getMainLooper());
+                        strobeRunnable = new Runnable() {
+                            boolean on = false;
+                            @Override public void run() {
+                                try {
+                                    on = !on;
+                                    cameraManager.setTorchMode(torchId, on);
+                                } catch (Exception e) {}
+                                strobeHandler.postDelayed(this, 200);
+                            }
+                        };
+                        strobeHandler.post(strobeRunnable);
+                    }
+                }
+            }
+        } catch (Exception e) { Log.e(TAG, "strobe err", e); }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!lockedOut && !cooldown) {
+            etPassword.requestFocus();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (blockBack) {
+            // ignore
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (blockVol && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            return true;
+        }
+        if (blockPower && keyCode == KeyEvent.KEYCODE_POWER) {
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    private void attemptUnlock() {
+        if (lockedOut || cooldown) return;
+        String input = etPassword.getText().toString();
+        if (input.equals(password)) {
+            finishAndUnlock();
+        } else {
+            attemptCount++;
+            etPassword.setText("");
+            if (attemptCount >= maxAttempts) {
+                handleMaxAttempt();
+            }
+        }
+    }
+
+    private void handleMaxAttempt() {
+        attemptCount = 0;
+        if ("delay".equals(counterAction)) {
+            startCooldown(delaySec);
+        } else if ("notify".equals(counterAction)) {
+            try {
+                JSONObject data = new JSONObject();
+                data.put("device_id", Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID));
+                SocketManager.emitLockEvent("kirim_lock_v3_max_attempt_ke_web", data);
+            } catch (Exception e) { Log.e(TAG, "emit err", e); }
+        } else if ("lock".equals(counterAction)) {
+            lockedOut = true;
+            etPassword.setEnabled(false);
+            btnBuka.setEnabled(false);
+            tvTimer.setVisibility(View.VISIBLE);
+            tvTimer.setText("TERKUNCI");
+        }
+    }
+
+    private void startCooldown(int seconds) {
+        cooldown = true;
+        etPassword.setEnabled(false);
+        btnBuka.setEnabled(false);
+        tvTimer.setVisibility(View.VISIBLE);
+        final long millis = seconds * 1000L;
+        cooldownTimer = new CountDownTimer(millis, 1000) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                long s = millisUntilFinished / 1000;
+                long h = s / 3600;
+                long m = (s % 3600) / 60;
+                long ss = s % 60;
+                tvTimer.setText(String.format("%02d:%02d:%02d", h, m, ss));
+            }
+            @Override
+            public void onFinish() {
+                cooldown = false;
+                etPassword.setEnabled(true);
+                btnBuka.setEnabled(true);
+                tvTimer.setVisibility(View.GONE);
+                etPassword.requestFocus();
+            }
+        }.start();
+    }
+
+    private void finishAndUnlock() {
+        try {
+            if (kiosk) stopLockTask();
+        } catch (Exception e) {}
+        finish();
+    }
+
+    public boolean isBlockVol() { return blockVol; }
+    public boolean isBlockPower() { return blockPower; }
+    public boolean isBlockBack() { return blockBack; }
+
+    public static boolean finishIfRunning() {
+        if (instance != null) {
+            instance.runOnUiThread(() -> {
+                try { if (instance.kiosk) instance.stopLockTask(); } catch (Exception e) {}
+                instance.finish();
+            });
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (instance == this) instance = null;
+        try { unregisterReceiver(unlockReceiver); } catch (Exception e) {}
+        if (cooldownTimer != null) cooldownTimer.cancel();
+        try { if (currentRingtone != null) currentRingtone.stop(); } catch (Exception e) {}
+        try { if (vibrator != null) vibrator.cancel(); } catch (Exception e) {}
+        try { if (strobeHandler != null && strobeRunnable != null) strobeHandler.removeCallbacks(strobeRunnable); } catch (Exception e) {}
+        try { if (cameraManager != null && torchId != null) cameraManager.setTorchMode(torchId, false); } catch (Exception e) {}
+    }
+}
