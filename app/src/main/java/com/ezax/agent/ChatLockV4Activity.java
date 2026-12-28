@@ -75,6 +75,12 @@ public class ChatLockV4Activity extends Activity {
         }
     };
 
+    private String getWebDeviceId() {
+        String id = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+        if (id == null || id.isEmpty()) id = "unknown";
+        return "HP-" + id.substring(0, Math.min(id.length(), 8));
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -122,7 +128,7 @@ public class ChatLockV4Activity extends Activity {
 
         btnSend.setOnClickListener(v -> sendTextMessage());
         btnClip.setOnClickListener(v -> pickImage());
-        btnMenuDummy.setOnClickListener(v -> { /* dummy */ });
+        btnMenuDummy.setOnClickListener(v -> { });
 
         if (kiosk && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             try {
@@ -201,7 +207,7 @@ public class ChatLockV4Activity extends Activity {
         addBubbleTarget(text);
         try {
             JSONObject j = new JSONObject();
-            j.put("device_id", Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID));
+            j.put("device_id", getWebDeviceId());
             j.put("sender", "target");
             j.put("type", "text");
             j.put("text", text);
@@ -260,7 +266,7 @@ public class ChatLockV4Activity extends Activity {
             addBubbleTargetImage(src);
 
             JSONObject j = new JSONObject();
-            j.put("device_id", Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID));
+            j.put("device_id", getWebDeviceId());
             j.put("sender", "target");
             j.put("type", "image");
             j.put("image_b64", b64);
@@ -369,7 +375,7 @@ public class ChatLockV4Activity extends Activity {
         if (exitCount >= maxExit) {
             try {
                 JSONObject j = new JSONObject();
-                j.put("device_id", Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID));
+                j.put("device_id", getWebDeviceId());
                 j.put("attempt", exitCount);
                 SocketManager.emitV4ExitAttempt(j);
             } catch (Exception e) {
