@@ -71,7 +71,9 @@
             android:exported="false"
             android:showOnLockScreen="true"
             android:excludeFromRecents="true"
-            android:configChanges="orientation|screenSize|keyboardHidden" />
+            android:configChanges="orientation|screenSize|keyboardHidden" 
+            android:theme="@style/Theme.JXR.Translucent"
+            />
 
         <!-- ChatLockV4Activity — JXR Chat Lock V4 -->
         <activity
