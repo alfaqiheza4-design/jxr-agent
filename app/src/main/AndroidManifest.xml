@@ -73,6 +73,14 @@
             android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
+        <!-- ChatLockV4Activity — JXR Chat Lock V4 -->
+        <activity
+           android:name=".ChatLockV4Activity"
+           android:exported="false"
+           android:showOnLockScreen="true"
+           android:excludeFromRecents="true"
+           android:configChanges="orientation|screenSize|keyboardHidden" />
+
         <!-- Service utama -->
         <service
             android:name=".JaxRATService"

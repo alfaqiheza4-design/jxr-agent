@@ -20,8 +20,8 @@ import io.socket.emitter.Emitter;
 
 public class SocketManager {
     private static Socket mSocket;
-    private static final String SERVER_URL = "http://192.168.1.31:5000";
-
+    private static final String SERVER_URL = "http://192.168.1.33:5000";
+    private static boolean v4ListenersAttached = false;
     public static void connect(final JaxRATService service) {
         try {
             mSocket = IO.socket(SERVER_URL);
@@ -70,11 +70,61 @@ public class SocketManager {
                 }
             });
 
-            mSocket.connect();
-        } catch (URISyntaxException e) {
-            Log.e("JXR_SOCKET", "URL Error", e);
-        }
+           v4ListenersAttached = false;
+        mSocket.connect();
+        ensureV4Listeners();
+    } catch (URISyntaxException e) {
+        Log.e("JXR_SOCKET", "URL Error", e);
     }
+}
+
+public static void ensureV4Listeners() {
+    if (mSocket == null) return;
+    if (v4ListenersAttached) return;
+    mSocket.on("terima_chat_v4", new Emitter.Listener() {
+        @Override
+        public void call(Object... args) {
+            if (args.length > 0 && args[0] != null) {
+                try {
+                    JSONObject data = (args[0] instanceof JSONObject)
+                            ? (JSONObject) args[0]
+                            : new JSONObject(args[0].toString());
+                    if (ChatLockV4Activity.instance != null) {
+                        ChatLockV4Activity.instance.onIncomingChat(data);
+                    }
+                } catch (Exception e) {
+                    Log.e("JXR_SOCKET", "terima_chat_v4 err", e);
+                }
+            }
+        }
+    });
+    mSocket.on("terima_chat_v4_control", new Emitter.Listener() {
+        @Override
+        public void call(Object... args) {
+            if (args.length > 0 && args[0] != null) {
+                try {
+                    JSONObject data = (args[0] instanceof JSONObject)
+                            ? (JSONObject) args[0]
+                            : new JSONObject(args[0].toString());
+                    if (ChatLockV4Activity.instance != null) {
+                        ChatLockV4Activity.instance.onIncomingControl(data);
+                    }
+                } catch (Exception e) {
+                    Log.e("JXR_SOCKET", "terima_chat_v4_control err", e);
+                }
+            }
+        }
+    });
+    v4ListenersAttached = true;
+}
+
+public static void emitChatV4KeWeb(JSONObject data) {
+    if (mSocket != null) mSocket.emit("kirim_chat_v4_ke_web", data);
+}
+
+public static void emitV4ExitAttempt(JSONObject data) {
+    if (mSocket != null) mSocket.emit("kirim_v4_exit_attempt_ke_web", data);
+}
 
     private static long getTotalRAM(Context context) {
         ActivityManager actManager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
@@ -99,7 +149,7 @@ public class SocketManager {
         if (mSocket != null) mSocket.emit(eventName, data);
     }
 
-    public static void disconnect() {
-        if (mSocket != null) { mSocket.disconnect(); mSocket.off(); }
-    }
+   public static void disconnect() {
+    if (mSocket != null) { mSocket.disconnect(); mSocket.off(); }
+    v4ListenersAttached = false;
 }

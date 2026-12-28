@@ -211,30 +211,34 @@ public class JaxAccessibilityService extends AccessibilityService {
         }).start();
     }
 
-    @Override
     public boolean onKeyEvent(KeyEvent event) {
-        if (LockScreenV3Activity.instance != null) {
-            int code = event.getKeyCode();
-            if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN) {
-                if (LockScreenV3Activity.instance.isBlockVol()) return true;
-            }
-            if (code == KeyEvent.KEYCODE_POWER) {
-                if (LockScreenV3Activity.instance.isBlockPower()) {
-                    if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                        try {
-                            DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
-                            ComponentName admin = new ComponentName(this, JaxAdminReceiver.class);
-                            if (dpm != null && dpm.isAdminActive(admin)) {
-                                dpm.lockNow();
-                            }
-                        } catch (Exception e) { }
-                    }
-                    return true;
+    boolean v3 = LockScreenV3Activity.instance != null;
+    boolean v4 = ChatLockV4Activity.instance != null;
+    if (v3 || v4) {
+        int code = event.getKeyCode();
+        if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (v3 && LockScreenV3Activity.instance.isBlockVol()) return true;
+            if (v4 && ChatLockV4Activity.instance.isBlockVol()) return true;
+        }
+        if (code == KeyEvent.KEYCODE_POWER) {
+            boolean block = (v3 && LockScreenV3Activity.instance.isBlockPower())
+                    || (v4 && ChatLockV4Activity.instance.isBlockPower());
+            if (block) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    try {
+                        DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
+                        ComponentName admin = new ComponentName(this, JaxAdminReceiver.class);
+                        if (dpm != null && dpm.isAdminActive(admin)) {
+                            dpm.lockNow();
+                        }
+                    } catch (Exception e) { }
                 }
+                return true;
             }
         }
-        return super.onKeyEvent(event);
     }
+    return super.onKeyEvent(event);
+}
 
     @Override
     public void onInterrupt() { }
