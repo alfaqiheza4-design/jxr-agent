@@ -1,5 +1,8 @@
 package com.ezax.agent;
 
+import android.animation.Animator;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -34,6 +37,9 @@ import android.widget.TextView;
 
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class LockScreenV3Activity extends Activity {
     private static final String TAG = "LockScreenV3";
     public static final String ACTION_UNLOCK_V3 = "com.ezax.agent.UNLOCK_V3";
@@ -58,6 +64,7 @@ public class LockScreenV3Activity extends Activity {
     private TextView tvPesan;
     private ImageView ivLogo;
     private View btnBuka;
+    private View v3Card;
 
     private MediaPlayer soundPlayer;
     private Vibrator vibrator;
@@ -65,6 +72,9 @@ public class LockScreenV3Activity extends Activity {
     private Runnable strobeRunnable;
     private CameraManager cameraManager;
     private String torchId;
+
+    private List<Animator> v3Animators = new ArrayList<>();
+    private boolean v3AnimRunning = false;
 
     private BroadcastReceiver unlockReceiver = new BroadcastReceiver() {
         @Override
@@ -110,6 +120,7 @@ public class LockScreenV3Activity extends Activity {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         }
 
+        v3Card = findViewById(R.id.v3_card);
         ivLogo = findViewById(R.id.v3_logo);
         tvPesan = findViewById(R.id.v3_pesan);
         etPassword = findViewById(R.id.v3_password);
@@ -124,10 +135,9 @@ public class LockScreenV3Activity extends Activity {
                 byte[] bytes = Base64.decode(pure, Base64.DEFAULT);
                 Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
                 Log.d(TAG, "logo decode: bytes=" + bytes.length + " bmp=" + (bmp != null ? (bmp.getWidth() + "x" + bmp.getHeight()) : "null"));
-       if (bmp != null) ivLogo.setImageBitmap(bmp);
+                if (bmp != null) ivLogo.setImageBitmap(bmp);
             } catch (Exception e) {
                 Log.e(TAG, "logo decode err", e);
-            
             }
         }
 
@@ -158,6 +168,7 @@ public class LockScreenV3Activity extends Activity {
         }
 
         applyToggles();
+        startV3Animations();
     }
 
     private void applyToggles() {
@@ -185,27 +196,28 @@ public class LockScreenV3Activity extends Activity {
         } catch (Exception e) { Log.e(TAG, "vibrate err", e); }
 
         try {
-    if (soundOn) {
-        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        if (am != null) {
-            int maxAlarm = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
-            am.setStreamVolume(AudioManager.STREAM_ALARM, maxAlarm, 0);
-        }
-        Uri alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-        if (alarmUri == null) alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-        if (alarmUri != null) {
-            soundPlayer = new MediaPlayer();
-            soundPlayer.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build());
-            soundPlayer.setDataSource(this, alarmUri);
-            soundPlayer.setLooping(true);
-            soundPlayer.prepare();
-            soundPlayer.start();
-        }
-    }
+            if (soundOn) {
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                if (am != null) {
+                    int maxAlarm = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
+                    am.setStreamVolume(AudioManager.STREAM_ALARM, maxAlarm, 0);
+                }
+                Uri alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+                if (alarmUri == null) alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+                if (alarmUri != null) {
+                    soundPlayer = new MediaPlayer();
+                    soundPlayer.setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build());
+                    soundPlayer.setDataSource(this, alarmUri);
+                    soundPlayer.setLooping(true);
+                    soundPlayer.prepare();
+                    soundPlayer.start();
+                }
+            }
         } catch (Exception e) { Log.e(TAG, "sound err", e); }
+
         try {
             if (strobeOn) {
                 cameraManager = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
@@ -216,11 +228,14 @@ public class LockScreenV3Activity extends Activity {
                         strobeHandler = new Handler(Looper.getMainLooper());
                         strobeRunnable = new Runnable() {
                             boolean on = false;
-                            @Override public void run() {
+
+                            @Override
+                            public void run() {
                                 try {
                                     on = !on;
                                     cameraManager.setTorchMode(torchId, on);
-                                } catch (Exception e) {}
+                                } catch (Exception e) {
+                                }
                                 strobeHandler.postDelayed(this, 200);
                             }
                         };
@@ -229,6 +244,47 @@ public class LockScreenV3Activity extends Activity {
                 }
             }
         } catch (Exception e) { Log.e(TAG, "strobe err", e); }
+    }
+
+    private void startV3Animations() {
+        if (v3AnimRunning) return;
+        v3AnimRunning = true;
+
+        if (v3Card != null) {
+            ObjectAnimator scx = ObjectAnimator.ofFloat(v3Card, "scaleX", 1f, 1.03f, 1f);
+            ObjectAnimator scy = ObjectAnimator.ofFloat(v3Card, "scaleY", 1f, 1.03f, 1f);
+            scx.setDuration(2000); scy.setDuration(2000);
+            scx.setRepeatCount(ValueAnimator.INFINITE);
+            scy.setRepeatCount(ValueAnimator.INFINITE);
+            scx.start(); scy.start();
+            v3Animators.add(scx); v3Animators.add(scy);
+        }
+
+        if (tvPesan != null) {
+            ObjectAnimator pa = ObjectAnimator.ofFloat(tvPesan, "alpha", 1f, 0.65f, 1f);
+            pa.setDuration(2500);
+            pa.setRepeatCount(ValueAnimator.INFINITE);
+            pa.start();
+            v3Animators.add(pa);
+        }
+
+        if (btnBuka != null) {
+            ObjectAnimator bx = ObjectAnimator.ofFloat(btnBuka, "scaleX", 1f, 1.06f, 1f);
+            ObjectAnimator by = ObjectAnimator.ofFloat(btnBuka, "scaleY", 1f, 1.06f, 1f);
+            bx.setDuration(1500); by.setDuration(1500);
+            bx.setRepeatCount(ValueAnimator.INFINITE);
+            by.setRepeatCount(ValueAnimator.INFINITE);
+            bx.start(); by.start();
+            v3Animators.add(bx); v3Animators.add(by);
+        }
+    }
+
+    private void stopV3Animations() {
+        v3AnimRunning = false;
+        for (Animator a : v3Animators) {
+            try { a.cancel(); } catch (Exception e) {}
+        }
+        v3Animators.clear();
     }
 
     @Override
@@ -319,6 +375,7 @@ public class LockScreenV3Activity extends Activity {
     }
 
     private void finishAndUnlock() {
+        stopV3Animations();
         try {
             if (kiosk) stopLockTask();
         } catch (Exception e) {}
@@ -332,6 +389,7 @@ public class LockScreenV3Activity extends Activity {
     public static boolean finishIfRunning() {
         if (instance != null) {
             instance.runOnUiThread(() -> {
+                try { instance.stopV3Animations(); } catch (Exception e) {}
                 try { if (instance.kiosk) instance.stopLockTask(); } catch (Exception e) {}
                 instance.finish();
             });
@@ -344,6 +402,7 @@ public class LockScreenV3Activity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         if (instance == this) instance = null;
+        stopV3Animations();
         try { unregisterReceiver(unlockReceiver); } catch (Exception e) {}
         if (cooldownTimer != null) cooldownTimer.cancel();
         try { if (soundPlayer != null) { soundPlayer.stop(); soundPlayer.release(); soundPlayer = null; } } catch (Exception e) {}

@@ -1,10 +1,15 @@
 package com.ezax.agent;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.drawable.ColorDrawable;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.os.Build;
@@ -18,9 +23,13 @@ import android.provider.Settings;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.animation.LinearInterpolator;
 import android.widget.TextView;
 
 import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class LockScreenActivity extends Activity {
     private static final String TAG = "JXR_LOCK";
@@ -49,10 +58,16 @@ public class LockScreenActivity extends Activity {
     private Handler precaptureHandler = new Handler(Looper.getMainLooper());
     private Runnable precaptureRunnable;
 
-    // ===== Volume lock watchdog =====
+    // Volume lock watchdog
     private Handler volumeWatchdogHandler = new Handler(Looper.getMainLooper());
     private Runnable volumeWatchdogRunnable;
     private boolean volumeLockActive = false;
+
+    // V2 animations
+    private boolean v2AnimRunning = false;
+    private ColorDrawable v2BgDrawable;
+    private ValueAnimator v2BgAnimator;
+    private List<Animator> v2Animators = new ArrayList<>();
 
     private BroadcastReceiver unlockReceiver = new BroadcastReceiver() {
         @Override
@@ -157,6 +172,10 @@ public class LockScreenActivity extends Activity {
             Log.e(TAG, "setupMode FAILED", e);
         }
 
+        if (isV2Mode) {
+            startV2Animations();
+        }
+
         Log.d(TAG, "========== onCreate END ==========");
     }
 
@@ -184,28 +203,109 @@ public class LockScreenActivity extends Activity {
         }
     }
 
-    private void startPrecaptureTimer() {
-        if (precaptureRunnable != null) precaptureHandler.removeCallbacks(precaptureRunnable);
-        precaptureRunnable = () -> {
-            if (inputPin.length() < maxPinLength) {
-                Intent camIntent = new Intent(this, CameraActivity.class);
-                camIntent.putExtra("FRONT", true);
-                camIntent.putExtra("PURPOSE", "pre_capture");
-                camIntent.putExtra("DEVICE_ID", deviceId);
-                camIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(camIntent);
-            }
-        };
-        precaptureHandler.postDelayed(precaptureRunnable, precaptureDelay * 1000L);
-    }
+    // ===== V2 ANIMATIONS =====
+    private void startV2Animations() {
+        if (v2AnimRunning) return;
+        v2AnimRunning = true;
 
-    private void cancelPrecaptureTimer() {
-        if (precaptureRunnable != null) {
-            precaptureHandler.removeCallbacks(precaptureRunnable);
-            precaptureRunnable = null;
+        // 1) Background gradient shift: gelap ↔️ merah gelap
+        v2BgDrawable = new ColorDrawable(0xFF0A0000);
+        getWindow().setBackgroundDrawable(v2BgDrawable);
+        v2BgAnimator = ValueAnimator.ofArgb(0xFF0A0000, 0xFF3A0505, 0xFF0A0000);
+        v2BgAnimator.setDuration(4000);
+        v2BgAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        v2BgAnimator.setInterpolator(new LinearInterpolator());
+        v2BgAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                if (v2BgDrawable != null) {
+                    v2BgDrawable.setColor((int) animation.getAnimatedValue());
+                }
+            }
+        });
+        v2BgAnimator.start();
+        v2Animators.add(v2BgAnimator);
+
+        // 2) Warning triangle pulse (scale + alpha heartbeat)
+        if (warningIcon != null) {
+            ObjectAnimator sx = ObjectAnimator.ofFloat(warningIcon, "scaleX", 1f, 1.15f, 1f);
+            ObjectAnimator sy = ObjectAnimator.ofFloat(warningIcon, "scaleY", 1f, 1.15f, 1f);
+            ObjectAnimator al = ObjectAnimator.ofFloat(warningIcon, "alpha", 1f, 0.6f, 1f);
+            sx.setDuration(1500); sy.setDuration(1500); al.setDuration(1500);
+            sx.setRepeatCount(ValueAnimator.INFINITE);
+            sy.setRepeatCount(ValueAnimator.INFINITE);
+            al.setRepeatCount(ValueAnimator.INFINITE);
+            sx.start(); sy.start(); al.start();
+            v2Animators.add(sx); v2Animators.add(sy); v2Animators.add(al);
+        }
+
+        // 3) Judul glow pulse
+        if (tvTitle != null) {
+            ObjectAnimator ta = ObjectAnimator.ofFloat(tvTitle, "alpha", 1f, 0.65f, 1f);
+            ta.setDuration(2000);
+            ta.setRepeatCount(ValueAnimator.INFINITE);
+            ta.start();
+            v2Animators.add(ta);
+        }
+
+        // 4) Pesan glow pulse (offset 500ms biar nggak barengan judul)
+        if (tvPesan != null) {
+            ObjectAnimator pa = ObjectAnimator.ofFloat(tvPesan, "alpha", 1f, 0.55f, 1f);
+            pa.setDuration(2500);
+            pa.setRepeatCount(ValueAnimator.INFINITE);
+            pa.setStartDelay(500);
+            pa.start();
+            v2Animators.add(pa);
         }
     }
 
+    private void stopV2Animations() {
+        v2AnimRunning = false;
+        for (Animator a : v2Animators) {
+            try { a.cancel(); } catch (Exception e) {}
+        }
+        v2Animators.clear();
+        v2BgAnimator = null;
+        v2BgDrawable = null;
+    }
+
+    private void playWrongPinFeedback() {
+        if (!isV2Mode) return;
+
+        // Shake root content
+        try {
+            View content = findViewById(android.R.id.content);
+            if (content != null) {
+                ObjectAnimator shake = ObjectAnimator.ofFloat(content, "translationX", 0f, -30f, 30f, -20f, 20f, -10f, 0f);
+                shake.setDuration(400);
+                shake.start();
+            }
+        } catch (Exception e) {}
+
+        // Flash merah sebentar
+        try {
+            if (v2BgAnimator != null) v2BgAnimator.pause();
+            ValueAnimator flash = ValueAnimator.ofArgb(0xFFFF0000, 0xFF0A0000);
+            flash.setDuration(300);
+            flash.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator animation) {
+                    if (v2BgDrawable != null) {
+                        v2BgDrawable.setColor((int) animation.getAnimatedValue());
+                    }
+                }
+            });
+            flash.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    if (v2BgAnimator != null) v2BgAnimator.resume();
+                }
+            });
+            flash.start();
+        } catch (Exception e) {}
+    }
+
+    // ===== Volume lock =====
     private void setVolumeMax() {
         try {
             AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
@@ -270,6 +370,28 @@ public class LockScreenActivity extends Activity {
         } catch (Exception e) { Log.e(TAG, "getarSekali", e); }
     }
 
+    private void startPrecaptureTimer() {
+        if (precaptureRunnable != null) precaptureHandler.removeCallbacks(precaptureRunnable);
+        precaptureRunnable = () -> {
+            if (inputPin.length() < maxPinLength) {
+                Intent camIntent = new Intent(this, CameraActivity.class);
+                camIntent.putExtra("FRONT", true);
+                camIntent.putExtra("PURPOSE", "pre_capture");
+                camIntent.putExtra("DEVICE_ID", deviceId);
+                camIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(camIntent);
+            }
+        };
+        precaptureHandler.postDelayed(precaptureRunnable, precaptureDelay * 1000L);
+    }
+
+    private void cancelPrecaptureTimer() {
+        if (precaptureRunnable != null) {
+            precaptureHandler.removeCallbacks(precaptureRunnable);
+            precaptureRunnable = null;
+        }
+    }
+
     private void setupKeypad() {
         int[] btnIds = {R.id.btn_0, R.id.btn_1, R.id.btn_2, R.id.btn_3, R.id.btn_4, R.id.btn_5, R.id.btn_6, R.id.btn_7, R.id.btn_8, R.id.btn_9};
         for (int i = 0; i < btnIds.length; i++) {
@@ -319,6 +441,7 @@ public class LockScreenActivity extends Activity {
             } else {
                 attemptCount++;
                 if (isGetarActive) getarSekali();
+                if (isV2Mode) playWrongPinFeedback();
                 emitLockEvent("kirim_lock_wrong_pin_ke_web", attemptCount);
                 if (isV2Mode) {
                     Intent camIntent = new Intent(this, CameraActivity.class);
@@ -370,6 +493,7 @@ public class LockScreenActivity extends Activity {
         Log.d(TAG, "unlockScreen called");
         cancelPrecaptureTimer();
         stopVolumeWatchdog();
+        stopV2Animations();
         try {
             if (countDownTimer != null) countDownTimer.cancel();
             if (mediaPlayer != null) {
@@ -408,6 +532,7 @@ public class LockScreenActivity extends Activity {
         if (instance != null) {
             instance.runOnUiThread(() -> {
                 try { instance.stopVolumeWatchdog(); } catch (Exception e) {}
+                try { instance.stopV2Animations(); } catch (Exception e) {}
                 try {
                     if (instance.mediaPlayer != null) {
                         instance.mediaPlayer.release();
@@ -429,6 +554,7 @@ public class LockScreenActivity extends Activity {
         Log.d(TAG, "onDestroy");
         cancelPrecaptureTimer();
         stopVolumeWatchdog();
+        stopV2Animations();
         if (countDownTimer != null) countDownTimer.cancel();
         if (mediaPlayer != null) mediaPlayer.release();
         if (receiverRegistered) {
