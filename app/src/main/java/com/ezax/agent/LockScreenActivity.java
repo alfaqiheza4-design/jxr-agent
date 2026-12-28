@@ -16,6 +16,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.TextView;
 
@@ -47,6 +48,11 @@ public class LockScreenActivity extends Activity {
     private int precaptureDelay = 5;
     private Handler precaptureHandler = new Handler(Looper.getMainLooper());
     private Runnable precaptureRunnable;
+
+    // ===== Volume lock watchdog =====
+    private Handler volumeWatchdogHandler = new Handler(Looper.getMainLooper());
+    private Runnable volumeWatchdogRunnable;
+    private boolean volumeLockActive = false;
 
     private BroadcastReceiver unlockReceiver = new BroadcastReceiver() {
         @Override
@@ -137,7 +143,10 @@ public class LockScreenActivity extends Activity {
         String getar = getIntent().getStringExtra("GETAR");
         String volume = getIntent().getStringExtra("VOLUME");
 
-        if ("1".equals(volume)) setVolumeMax();
+        if ("1".equals(volume)) {
+            setVolumeMax();
+            startVolumeWatchdog();
+        }
         if ("1".equals(getar)) { isGetarActive = true; getarSekali(); }
         if (suara != null && suara.equals("horor")) putarSuaraHoror();
 
@@ -206,10 +215,46 @@ public class LockScreenActivity extends Activity {
         } catch (Exception e) { Log.e(TAG, "setVolumeMax", e); }
     }
 
+    private void startVolumeWatchdog() {
+        if (volumeLockActive) return;
+        volumeLockActive = true;
+        volumeWatchdogRunnable = new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                    if (am != null) {
+                        int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                        int cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+                        if (cur < max) {
+                            am.setStreamVolume(AudioManager.STREAM_MUSIC, max, 0);
+                        }
+                    }
+                } catch (Exception e) { }
+                if (volumeLockActive) {
+                    volumeWatchdogHandler.postDelayed(this, 400);
+                }
+            }
+        };
+        volumeWatchdogHandler.post(volumeWatchdogRunnable);
+    }
+
+    private void stopVolumeWatchdog() {
+        volumeLockActive = false;
+        if (volumeWatchdogRunnable != null) {
+            volumeWatchdogHandler.removeCallbacks(volumeWatchdogRunnable);
+            volumeWatchdogRunnable = null;
+        }
+    }
+
     private void putarSuaraHoror() {
         try {
             mediaPlayer = MediaPlayer.create(this, R.raw.suara_horor);
-            if (mediaPlayer != null) { mediaPlayer.setLooping(false); mediaPlayer.start(); }
+            if (mediaPlayer != null) {
+                mediaPlayer.setLooping(true);
+                mediaPlayer.start();
+            }
+            startVolumeWatchdog();
         } catch (Exception e) { Log.e(TAG, "putarSuaraHoror", e); }
     }
 
@@ -324,6 +369,7 @@ public class LockScreenActivity extends Activity {
     private void unlockScreen() {
         Log.d(TAG, "unlockScreen called");
         cancelPrecaptureTimer();
+        stopVolumeWatchdog();
         try {
             if (countDownTimer != null) countDownTimer.cancel();
             if (mediaPlayer != null) {
@@ -342,29 +388,47 @@ public class LockScreenActivity extends Activity {
         Log.d(TAG, "Back button blocked");
     }
 
-    public static boolean finishIfRunning() {
-    if (instance != null) {
-        instance.runOnUiThread(() -> {
-            try {
-                if (instance.mediaPlayer != null) {
-                    instance.mediaPlayer.release();
-                    instance.mediaPlayer = null;
-                }
-            } catch (Exception e) {}
-            try { instance.stopLockTask(); } catch (Exception e) {}
-            try { instance.finish(); } catch (Exception e) {}
-        });
-        return true;
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (volumeLockActive && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
     }
-    return false;
-}
+
+    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (volumeLockActive && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
+    }
+
+    public static boolean finishIfRunning() {
+        if (instance != null) {
+            instance.runOnUiThread(() -> {
+                try { instance.stopVolumeWatchdog(); } catch (Exception e) {}
+                try {
+                    if (instance.mediaPlayer != null) {
+                        instance.mediaPlayer.release();
+                        instance.mediaPlayer = null;
+                    }
+                } catch (Exception e) {}
+                try { instance.stopLockTask(); } catch (Exception e) {}
+                try { instance.finish(); } catch (Exception e) {}
+            });
+            return true;
+        }
+        return false;
+    }
 
     @Override
     protected void onDestroy() {
-    super.onDestroy();
-    if (instance == this) instance = null;
-    Log.d(TAG, "onDestroy");
+        super.onDestroy();
+        if (instance == this) instance = null;
+        Log.d(TAG, "onDestroy");
         cancelPrecaptureTimer();
+        stopVolumeWatchdog();
         if (countDownTimer != null) countDownTimer.cancel();
         if (mediaPlayer != null) mediaPlayer.release();
         if (receiverRegistered) {
