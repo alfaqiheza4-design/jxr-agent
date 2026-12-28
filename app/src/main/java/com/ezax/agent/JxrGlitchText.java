@@ -5,15 +5,15 @@ import android.graphics.Canvas;
 import android.util.AttributeSet;
 import android.widget.TextView;
 
-public class GlitchTextView extends TextView {
+public class JxrGlitchText extends TextView {
     private float glitchOffset = 2f;
     private boolean glitchEnabled = true;
     private int cyanColor = 0xFF00FFFF;
     private int redColor = 0xFFFF0000;
 
-    public GlitchTextView(Context context) { super(context); }
-    public GlitchTextView(Context context, AttributeSet attrs) { super(context, attrs); }
-    public GlitchTextView(Context context, AttributeSet attrs, int defStyleAttr) { super(context, attrs, defStyleAttr); }
+    public JxrGlitchText(Context context) { super(context); }
+    public JxrGlitchText(Context context, AttributeSet attrs) { super(context, attrs); }
+    public JxrGlitchText(Context context, AttributeSet attrs, int defStyleAttr) { super(context, attrs, defStyleAttr); }
 
     public void setGlitchOffset(float off) {
         glitchOffset = off;
