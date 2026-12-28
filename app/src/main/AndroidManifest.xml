@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- IZIN DASAR (yang udah ada) -->
+    <!-- IZIN DASAR -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FLASHLIGHT" />
@@ -13,16 +13,13 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
-    <!-- IZIN TAMBAHAN (yang belum ada, dibutuhin PermissionActivity / fitur) -->
+    <!-- IZIN TAMBAHAN -->
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- Kompatibel ke depan kalau targetSdk naik ke 34 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-
-    <!-- Buat CameraActivity dari background -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <application
@@ -35,7 +32,7 @@
         <!-- Main Activity (disembunyiin dari Launcher) -->
         <activity android:name=".MainActivity" android:exported="false" />
 
-        <!-- Launcher Alias (muncul di layar depan) -->
+        <!-- Launcher Alias -->
         <activity-alias
             android:name=".LauncherAlias"
             android:enabled="true"
@@ -50,7 +47,7 @@
         <!-- PermissionActivity -->
         <activity android:name=".PermissionActivity" android:exported="false" />
 
-        <!-- CameraActivity — WAJIB buat fitur kamera -->
+        <!-- CameraActivity -->
         <activity
             android:name=".CameraActivity"
             android:exported="false"
@@ -58,30 +55,37 @@
             android:excludeFromRecents="true"
             android:noHistory="true" />
 
-        <!-- LockScreenActivity — buat fitur Locker -->
+        <!-- LockScreenActivity — V1 -->
         <activity
             android:name=".LockScreenActivity"
             android:exported="false"
             android:showOnLockScreen="true"
             android:excludeFromRecents="true" />
-            
+
+        <!-- LockScreenV2Activity — Green Cyber 2-Tahap -->
+        <activity
+            android:name=".LockScreenV2Activity"
+            android:exported="false"
+            android:showOnLockScreen="true"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
         <!-- LockScreenV3Activity — Hard Lock V3 -->
         <activity
             android:name=".LockScreenV3Activity"
             android:exported="false"
             android:showOnLockScreen="true"
             android:excludeFromRecents="true"
-            android:configChanges="orientation|screenSize|keyboardHidden" 
-            android:theme="@style/Theme.JXR.Translucent"
-            />
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/Theme.JXR.Translucent" />
 
         <!-- ChatLockV4Activity — JXR Chat Lock V4 -->
         <activity
-           android:name=".ChatLockV4Activity"
-           android:exported="false"
-           android:showOnLockScreen="true"
-           android:excludeFromRecents="true"
-           android:configChanges="orientation|screenSize|keyboardHidden" />
+            android:name=".ChatLockV4Activity"
+            android:exported="false"
+            android:showOnLockScreen="true"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
 
         <!-- Service utama -->
         <service
@@ -90,7 +94,7 @@
             android:stopWithTask="false"
             android:exported="false" />
 
-        <!-- Notification Listener Service (Spy Notif) -->
+        <!-- Notification Listener Service -->
         <service
             android:name=".NotificationService"
             android:exported="false"
@@ -100,7 +104,7 @@
             </intent-filter>
         </service>
 
-        <!-- Accessibility Service (App Blocker) -->
+        <!-- Accessibility Service -->
         <service
             android:name=".JaxAccessibilityService"
             android:exported="false"
@@ -113,7 +117,7 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
-        <!-- Boot Receiver (auto-start setelah reboot) -->
+        <!-- Boot Receiver -->
         <receiver
             android:name=".BootReceiver"
             android:exported="true"
@@ -125,7 +129,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Device Admin Receiver (Anti-Uninstall) -->
+        <!-- Device Admin Receiver -->
         <receiver
             android:name=".JaxAdminReceiver"
             android:permission="android.permission.BIND_DEVICE_ADMIN"
