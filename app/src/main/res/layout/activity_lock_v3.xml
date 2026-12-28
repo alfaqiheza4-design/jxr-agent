@@ -23,7 +23,7 @@
             android:scaleType="fitCenter"
             android:src="@drawable/ic_warning_triangle" />
 
-        <com.ezax.agent.GlitchTextView
+        <com.ezax.agent.JxrGlitchText
             android:id="@+id/v3_pesan"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

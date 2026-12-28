@@ -218,8 +218,8 @@ public class LockScreenV3Activity extends Activity {
         v3GlitchRunnable = new Runnable() {
             @Override
             public void run() {
-                if (tvPesan instanceof GlitchTextView) {
-                    GlitchTextView g = (GlitchTextView) tvPesan;
+                if (tvPesan instanceof JxrGlitchText) {
+                    JxrGlitchText g = (JxrGlitchText) tvPesan;
                     g.setGlitchOffset(4f + rnd.nextFloat() * 4f);
                     tvPesan.postDelayed(() -> g.setGlitchOffset(2f), 120);
                 }
@@ -243,7 +243,7 @@ public class LockScreenV3Activity extends Activity {
         if (v3PesanPulse != null) { v3PesanPulse.cancel(); v3PesanPulse = null; }
         if (v3BtnPulse != null) { v3BtnPulse.cancel(); v3BtnPulse = null; }
         v3GlitchHandler.removeCallbacksAndMessages(null);
-        if (tvPesan instanceof GlitchTextView) ((GlitchTextView) tvPesan).setGlitchOffset(2f);
+        if (tvPesan instanceof JxrGlitchText) ((JxrGlitchText) tvPesan).setGlitchOffset(2f);
         if (v3Card != null) v3Card.setTranslationX(0);
     }
 

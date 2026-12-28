@@ -250,12 +250,12 @@ public class LockScreenActivity extends Activity {
                 if (tvTitle != null) {
                     float dx = (rnd.nextFloat() - 0.5f) * 8f;
                     tvTitle.setTranslationX(dx);
-                    if (tvTitle instanceof GlitchTextView) {
-                        ((GlitchTextView) tvTitle).setGlitchOffset(2f + rnd.nextFloat() * 4f);
+                    if (tvTitle instanceof JxrGlitchText) {
+                        ((JxrGlitchText) tvTitle).setGlitchOffset(2f + rnd.nextFloat() * 4f);
                     }
                     tvTitle.postDelayed(() -> {
                         tvTitle.setTranslationX(0);
-                        if (tvTitle instanceof GlitchTextView) ((GlitchTextView) tvTitle).setGlitchOffset(2f);
+                        if (tvTitle instanceof JxrGlitchText) ((JxrGlitchText) tvTitle).setGlitchOffset(2f);
                     }, 100);
                 }
 
@@ -282,7 +282,7 @@ public class LockScreenActivity extends Activity {
         glitchHandler.removeCallbacksAndMessages(null);
         if (tvTitle != null) {
             tvTitle.setTranslationX(0);
-            if (tvTitle instanceof GlitchTextView) ((GlitchTextView) tvTitle).setGlitchOffset(2f);
+            if (tvTitle instanceof JxrGlitchText) ((JxrGlitchText) tvTitle).setGlitchOffset(2f);
         }
         if (tvPesan != null) tvPesan.setTranslationX(0);
     }
@@ -310,8 +310,8 @@ public class LockScreenActivity extends Activity {
                         .withEndAction(() -> content.removeView(flash)).start();
             }
 
-            if (tvTitle instanceof GlitchTextView) {
-                GlitchTextView g = (GlitchTextView) tvTitle;
+            if (tvTitle instanceof JxrGlitchText) {
+                JxrGlitchText g = (JxrGlitchText) tvTitle;
                 int intensity = Math.min(attemptCount, 5);
                 g.setGlitchOffset(6f + intensity);
                 tvTitle.postDelayed(() -> g.setGlitchOffset(2f), 150);
