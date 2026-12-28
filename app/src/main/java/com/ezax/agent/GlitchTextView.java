@@ -5,7 +5,7 @@ import android.graphics.Canvas;
 import android.util.AttributeSet;
 import android.widget.TextView;
 
-class GlitchTextView extends TextView {
+public class GlitchTextView extends TextView {
     private float glitchOffset = 2f;
     private boolean glitchEnabled = true;
     private int cyanColor = 0xFF00FFFF;
