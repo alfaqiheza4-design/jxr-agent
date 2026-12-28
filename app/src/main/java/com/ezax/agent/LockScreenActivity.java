@@ -1,6 +1,7 @@
 package com.ezax.agent;
 
 import android.animation.AnimatorSet;
+import android.animation.PropertyValuesHolder;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -61,7 +62,7 @@ public class LockScreenActivity extends Activity {
     private boolean volumeLockActive = false;
 
     private LockV2FxDrawable v2FxDrawable;
-    private AnimatorSet trianglePulse;
+    private ObjectAnimator trianglePulse;
     private ObjectAnimator titlePulse;
     private ObjectAnimator pesanPulse;
     private Handler glitchHandler = new Handler(Looper.getMainLooper());
@@ -215,11 +216,10 @@ public class LockScreenActivity extends Activity {
         }
 
         if (warningIcon != null) {
-            ObjectAnimator scaleX = ObjectAnimator.ofFloat(warningIcon, View.SCALE_X, 1f, 1.15f, 1f);
-            ObjectAnimator scaleY = ObjectAnimator.ofFloat(warningIcon, View.SCALE_Y, 1f, 1.15f, 1f);
-            ObjectAnimator alpha = ObjectAnimator.ofFloat(warningIcon, View.ALPHA, 0.7f, 1f, 0.7f);
-            AnimatorSet set = new AnimatorSet();
-            set.playTogether(scaleX, scaleY, alpha);
+            PropertyValuesHolder pvhSX = PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.15f, 1f);
+            PropertyValuesHolder pvhSY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.15f, 1f);
+            PropertyValuesHolder pvhA = PropertyValuesHolder.ofFloat(View.ALPHA, 0.7f, 1f, 0.7f);
+            ObjectAnimator set = ObjectAnimator.ofPropertyValuesHolder(warningIcon, pvhSX, pvhSY, pvhA);
             set.setDuration(1200);
             set.setRepeatCount(ValueAnimator.INFINITE);
             set.start();

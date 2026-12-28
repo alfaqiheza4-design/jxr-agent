@@ -1,6 +1,7 @@
 package com.ezax.agent;
 
 import android.animation.AnimatorSet;
+import android.animation.PropertyValuesHolder;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -74,9 +75,9 @@ public class LockScreenV3Activity extends Activity {
     private String torchId;
 
     private LockV2FxDrawable v3FxDrawable;
-    private AnimatorSet v3CardPulse;
+    private ObjectAnimator v3CardPulse;
     private ObjectAnimator v3PesanPulse;
-    private AnimatorSet v3BtnPulse;
+    private ObjectAnimator v3BtnPulse;
     private Handler v3GlitchHandler = new Handler(Looper.getMainLooper());
     private Runnable v3GlitchRunnable;
     private Random rnd = new Random();
@@ -187,10 +188,9 @@ public class LockScreenV3Activity extends Activity {
         }
 
         if (v3Card != null) {
-            ObjectAnimator sx = ObjectAnimator.ofFloat(v3Card, View.SCALE_X, 1f, 1.015f, 1f);
-            ObjectAnimator sy = ObjectAnimator.ofFloat(v3Card, View.SCALE_Y, 1f, 1.015f, 1f);
-            AnimatorSet set = new AnimatorSet();
-            set.playTogether(sx, sy);
+            PropertyValuesHolder pvhSX = PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.015f, 1f);
+            PropertyValuesHolder pvhSY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.015f, 1f);
+            ObjectAnimator set = ObjectAnimator.ofPropertyValuesHolder(v3Card, pvhSX, pvhSY);
             set.setDuration(1800);
             set.setRepeatCount(ValueAnimator.INFINITE);
             set.start();
@@ -206,10 +206,9 @@ public class LockScreenV3Activity extends Activity {
         }
 
         if (btnBuka != null) {
-            ObjectAnimator sx = ObjectAnimator.ofFloat(btnBuka, View.SCALE_X, 1f, 1.06f, 1f);
-            ObjectAnimator sy = ObjectAnimator.ofFloat(btnBuka, View.SCALE_Y, 1f, 1.06f, 1f);
-            AnimatorSet set = new AnimatorSet();
-            set.playTogether(sx, sy);
+            PropertyValuesHolder pvhSX = PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.06f, 1f);
+            PropertyValuesHolder pvhSY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.06f, 1f);
+            ObjectAnimator set = ObjectAnimator.ofPropertyValuesHolder(btnBuka, pvhSX, pvhSY);
             set.setDuration(1300);
             set.setRepeatCount(ValueAnimator.INFINITE);
             set.start();
