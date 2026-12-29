@@ -9,50 +9,67 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center_horizontal"
-        android:padding="20dp">
+        android:padding="18dp">
 
-        <ImageView
-            android:id="@+id/v2_pin_emblem"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:layout_marginTop="16dp"
-            android:src="@drawable/ic_jxr_emblem" />
+        <FrameLayout
+            android:layout_width="112dp"
+            android:layout_height="112dp"
+            android:layout_marginTop="14dp">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_v2_emblem_glow" />
+
+            <ImageView
+                android:id="@+id/v2_pin_emblem"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_jxr_emblem" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/v2_pin_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:gravity="center"
             android:maxLines="2"
             android:ellipsize="end"
+            android:fontFamily="monospace"
             android:text="JXR LOCK"
             android:textColor="#22FF88"
             android:textSize="18sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:shadowColor="#9922FF88"
+            android:shadowDx="0"
+            android:shadowDy="0"
+            android:shadowRadius="10" />
 
         <TextView
             android:id="@+id/v2_pin_sub"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
+            android:fontFamily="monospace"
             android:text="ENTER PIN TO UNLOCK"
-            android:textColor="#7CFFC4"
-            android:textSize="11sp"
-            android:letterSpacing="0.2" />
+            android:textColor="#6FBF9A"
+            android:textSize="10sp"
+            android:letterSpacing="0.25" />
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="14dp"
             android:orientation="horizontal">
 
-            <ImageView android:id="@+id/v2_dot_0" android:layout_width="14dp" android:layout_height="14dp" android:layout_margin="6dp" android:src="@drawable/bg_v2_pin_dot" />
-            <ImageView android:id="@+id/v2_dot_1" android:layout_width="14dp" android:layout_height="14dp" android:layout_margin="6dp" android:src="@drawable/bg_v2_pin_dot" />
-            <ImageView android:id="@+id/v2_dot_2" android:layout_width="14dp" android:layout_height="14dp" android:layout_margin="6dp" android:src="@drawable/bg_v2_pin_dot" />
-            <ImageView android:id="@+id/v2_dot_3" android:layout_width="14dp" android:layout_height="14dp" android:layout_margin="6dp" android:src="@drawable/bg_v2_pin_dot" />
-            <ImageView android:id="@+id/v2_dot_4" android:layout_width="14dp" android:layout_height="14dp" android:layout_margin="6dp" android:src="@drawable/bg_v2_pin_dot" />
-            <ImageView android:id="@+id/v2_dot_5" android:layout_width="14dp" android:layout_height="14dp" android:layout_margin="6dp" android:src="@drawable/bg_v2_pin_dot" />
+            <ImageView android:id="@+id/v2_dot_0" android:layout_width="12dp" android:layout_height="12dp" android:layout_margin="6dp" android:src="@drawable/bg_v2_pin_dot" />
+            <ImageView android:id="@+id/v2_dot_1" android:layout_width="12dp" android:layout_height="12dp" android:layout_margin="6dp" android:src="@drawable/bg_v2_pin_dot" />
+            <ImageView android:id="@+id/v2_dot_2" android:layout_width="12dp" android:layout_height="12dp" android:layout_margin="6dp" android:src="@drawable/bg_v2_pin_dot" />
+            <ImageView android:id="@+id/v2_dot_3" android:layout_width="12dp" android:layout_height="12dp" android:layout_margin="6dp" android:src="@drawable/bg_v2_pin_dot" />
+            <ImageView android:id="@+id/v2_dot_4" android:layout_width="12dp" android:layout_height="12dp" android:layout_margin="6dp" android:src="@drawable/bg_v2_pin_dot" />
+            <ImageView android:id="@+id/v2_dot_5" android:layout_width="12dp" android:layout_height="12dp" android:layout_margin="6dp" android:src="@drawable/bg_v2_pin_dot" />
         </LinearLayout>
 
         <TextView
@@ -60,9 +77,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:fontFamily="monospace"
             android:text="COBA LAGI"
-            android:textColor="#FF5577"
-            android:textSize="12sp"
+            android:textColor="#447A5E"
+            android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
 
@@ -74,56 +92,56 @@
             android:gravity="center">
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
-                <LinearLayout android:id="@+id/v2_btn_1" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:layout_margin="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1" android:textColor="#E8FFF4" android:textSize="24sp" android:textStyle="bold" />
+                <LinearLayout android:id="@+id/v2_btn_1" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_margin="5dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="1" android:textColor="#C9FFE2" android:textSize="22sp" android:textStyle="bold" />
                 </LinearLayout>
-                <LinearLayout android:id="@+id/v2_btn_2" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:layout_margin="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="2" android:textColor="#E8FFF4" android:textSize="24sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ABC" android:textColor="#7CFFC4" android:textSize="9sp" />
+                <LinearLayout android:id="@+id/v2_btn_2" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_margin="5dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="2" android:textColor="#C9FFE2" android:textSize="22sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="ABC" android:textColor="#4F8F72" android:textSize="8sp" />
                 </LinearLayout>
-                <LinearLayout android:id="@+id/v2_btn_3" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:layout_margin="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="3" android:textColor="#E8FFF4" android:textSize="24sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="DEF" android:textColor="#7CFFC4" android:textSize="9sp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
-                <LinearLayout android:id="@+id/v2_btn_4" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:layout_margin="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="4" android:textColor="#E8FFF4" android:textSize="24sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="GHI" android:textColor="#7CFFC4" android:textSize="9sp" />
-                </LinearLayout>
-                <LinearLayout android:id="@+id/v2_btn_5" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:layout_margin="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5" android:textColor="#E8FFF4" android:textSize="24sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="JKL" android:textColor="#7CFFC4" android:textSize="9sp" />
-                </LinearLayout>
-                <LinearLayout android:id="@+id/v2_btn_6" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:layout_margin="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="6" android:textColor="#E8FFF4" android:textSize="24sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="MNO" android:textColor="#7CFFC4" android:textSize="9sp" />
+                <LinearLayout android:id="@+id/v2_btn_3" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_margin="5dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="3" android:textColor="#C9FFE2" android:textSize="22sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="DEF" android:textColor="#4F8F72" android:textSize="8sp" />
                 </LinearLayout>
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
-                <LinearLayout android:id="@+id/v2_btn_7" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:layout_margin="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="7" android:textColor="#E8FFF4" android:textSize="24sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PQRS" android:textColor="#7CFFC4" android:textSize="9sp" />
+                <LinearLayout android:id="@+id/v2_btn_4" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_margin="5dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="4" android:textColor="#C9FFE2" android:textSize="22sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="GHI" android:textColor="#4F8F72" android:textSize="8sp" />
                 </LinearLayout>
-                <LinearLayout android:id="@+id/v2_btn_8" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:layout_margin="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="8" android:textColor="#E8FFF4" android:textSize="24sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="TUV" android:textColor="#7CFFC4" android:textSize="9sp" />
+                <LinearLayout android:id="@+id/v2_btn_5" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_margin="5dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="5" android:textColor="#C9FFE2" android:textSize="22sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="JKL" android:textColor="#4F8F72" android:textSize="8sp" />
                 </LinearLayout>
-                <LinearLayout android:id="@+id/v2_btn_9" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:layout_margin="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="9" android:textColor="#E8FFF4" android:textSize="24sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="WXYZ" android:textColor="#7CFFC4" android:textSize="9sp" />
+                <LinearLayout android:id="@+id/v2_btn_6" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_margin="5dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="6" android:textColor="#C9FFE2" android:textSize="22sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="MNO" android:textColor="#4F8F72" android:textSize="8sp" />
                 </LinearLayout>
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
-                <View android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:layout_margin="6dp" />
-                <LinearLayout android:id="@+id/v2_btn_0" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:layout_margin="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="#E8FFF4" android:textSize="24sp" android:textStyle="bold" />
+                <LinearLayout android:id="@+id/v2_btn_7" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_margin="5dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="7" android:textColor="#C9FFE2" android:textSize="22sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="PQRS" android:textColor="#4F8F72" android:textSize="8sp" />
                 </LinearLayout>
-                <LinearLayout android:id="@+id/v2_btn_del" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:layout_margin="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⌫" android:textColor="#22FF88" android:textSize="22sp" android:textStyle="bold" />
+                <LinearLayout android:id="@+id/v2_btn_8" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_margin="5dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="8" android:textColor="#C9FFE2" android:textSize="22sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="TUV" android:textColor="#4F8F72" android:textSize="8sp" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/v2_btn_9" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_margin="5dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="9" android:textColor="#C9FFE2" android:textSize="22sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="WXYZ" android:textColor="#4F8F72" android:textSize="8sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
+                <View android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_margin="5dp" />
+                <LinearLayout android:id="@+id/v2_btn_0" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_margin="5dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="0" android:textColor="#C9FFE2" android:textSize="22sp" android:textStyle="bold" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/v2_btn_del" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_margin="5dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_v2_numpad_btn" android:clickable="true" android:focusable="true">
+                    <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_v2_backspace" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

@@ -1,7 +1,6 @@
 package com.ezax.agent;
 
 import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -22,7 +21,6 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.ImageView;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import org.json.JSONObject;
@@ -40,7 +38,6 @@ public class LockScreenV2Activity extends Activity {
 
     private StringBuilder inputPin = new StringBuilder();
     private int attemptCount = 0;
-    private boolean stagePin = false;
     private boolean unlocked = false;
 
     private MediaPlayer mediaPlayer;
@@ -57,11 +54,10 @@ public class LockScreenV2Activity extends Activity {
 
     private LockV2GreenFxDrawable fxDrawable;
     private CountDownTimer splashTimer;
-    private ObjectAnimator splashPulse;
-    private ObjectAnimator splashProgressAnim;
+    private ObjectAnimator splashLineAnim;
 
-    private TextView tvSplashTitle, tvSplashSub, tvSplashCountdown;
-    private ProgressBar splashProgress;
+    private TextView tvSplashTitle, tvSplashCountdown;
+    private View splashLine;
 
     private TextView tvPinTitle, tvPinSub, tvCobaLagi;
     private ImageView[] dots = new ImageView[6];
@@ -139,9 +135,13 @@ public class LockScreenV2Activity extends Activity {
         showSplash();
     }
 
-    private void attachFx(View root) {
+    private void attachFx(View root, boolean splashMode) {
         if (root == null) return;
-        if (fxDrawable == null) fxDrawable = new LockV2GreenFxDrawable();
+        if (fxDrawable != null) {
+            fxDrawable.stop();
+            fxDrawable = null;
+        }
+        fxDrawable = new LockV2GreenFxDrawable(splashMode);
         root.setBackground(fxDrawable);
         fxDrawable.start();
     }
@@ -149,33 +149,23 @@ public class LockScreenV2Activity extends Activity {
     private void showSplash() {
         setContentView(R.layout.activity_lock_v2_splash);
         View root = findViewById(R.id.v2_splash_root);
-        attachFx(root);
+        attachFx(root, true);
 
         tvSplashTitle = findViewById(R.id.v2_splash_title);
-        tvSplashSub = findViewById(R.id.v2_splash_sub);
         tvSplashCountdown = findViewById(R.id.v2_splash_countdown);
-        splashProgress = findViewById(R.id.v2_splash_progress);
-        ImageView emblem = findViewById(R.id.v2_splash_emblem);
+        splashLine = findViewById(R.id.v2_splash_line);
 
-        String title = (pesan != null && !pesan.trim().isEmpty())
-                ? pesan.trim().toUpperCase()
-                : "HP MU TERKUNCI BROW";
-        if (tvSplashTitle != null) tvSplashTitle.setText(title);
-        if (tvSplashSub != null) tvSplashSub.setText("SYSTEM LOCKED");
+        if (tvSplashTitle != null) tvSplashTitle.setText("HP ANDA TERKUNCI BROW");
+        if (tvSplashCountdown != null) tvSplashCountdown.setText("05");
 
-        if (emblem != null) {
-            splashPulse = ObjectAnimator.ofFloat(emblem, View.ALPHA, 0.55f, 1f, 0.55f);
-            splashPulse.setDuration(1200);
-            splashPulse.setRepeatCount(ValueAnimator.INFINITE);
-            splashPulse.start();
-        }
-
-        if (splashProgress != null) {
-            splashProgress.setMax(100);
-            splashProgress.setProgress(100);
-            splashProgressAnim = ObjectAnimator.ofInt(splashProgress, "progress", 100, 0);
-            splashProgressAnim.setDuration(5000);
-            splashProgressAnim.start();
+        if (splashLine != null) {
+            splashLine.post(() -> {
+                splashLine.setPivotX(0f);
+                splashLine.setPivotY(splashLine.getHeight() / 2f);
+                splashLineAnim = ObjectAnimator.ofFloat(splashLine, View.SCALE_X, 1f, 0f);
+                splashLineAnim.setDuration(5000);
+                splashLineAnim.start();
+            });
         }
 
         splashTimer = new CountDownTimer(5000, 1000) {
@@ -194,10 +184,9 @@ public class LockScreenV2Activity extends Activity {
     }
 
     private void showPinScreen() {
-        stagePin = true;
         setContentView(R.layout.activity_lock_v2_pin);
         View root = findViewById(R.id.v2_pin_root);
-        attachFx(root);
+        attachFx(root, false);
 
         tvPinTitle = findViewById(R.id.v2_pin_title);
         tvPinSub = findViewById(R.id.v2_pin_sub);
@@ -390,8 +379,7 @@ public class LockScreenV2Activity extends Activity {
 
     private void stopAll() {
         try { if (splashTimer != null) splashTimer.cancel(); } catch (Exception e) {}
-        try { if (splashPulse != null) splashPulse.cancel(); } catch (Exception e) {}
-        try { if (splashProgressAnim != null) splashProgressAnim.cancel(); } catch (Exception e) {}
+        try { if (splashLineAnim != null) splashLineAnim.cancel(); } catch (Exception e) {}
         cancelPrecaptureTimer();
         stopVolumeWatchdog();
         if (fxDrawable != null) {
