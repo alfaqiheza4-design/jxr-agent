@@ -1,6 +1,7 @@
 package com.ezax.agent;
 
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -20,6 +21,7 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -55,6 +57,8 @@ public class LockScreenV2Activity extends Activity {
     private LockV2GreenFxDrawable fxDrawable;
     private CountDownTimer splashTimer;
     private ObjectAnimator splashLineAnim;
+    private ObjectAnimator emblemRot;
+    private ObjectAnimator emblemGlowPulse;
 
     private TextView tvSplashTitle, tvSplashCountdown;
     private View splashLine;
@@ -201,6 +205,22 @@ public class LockScreenV2Activity extends Activity {
         int[] dotIds = {R.id.v2_dot_0, R.id.v2_dot_1, R.id.v2_dot_2, R.id.v2_dot_3, R.id.v2_dot_4, R.id.v2_dot_5};
         for (int i = 0; i < 6; i++) dots[i] = findViewById(dotIds[i]);
         updatePinDots();
+
+        View glow = findViewById(R.id.v2_pin_glow);
+        ImageView emblem = findViewById(R.id.v2_pin_emblem);
+        if (emblem != null) {
+            emblemRot = ObjectAnimator.ofFloat(emblem, View.ROTATION, 0f, 360f);
+            emblemRot.setDuration(18000);
+            emblemRot.setRepeatCount(ValueAnimator.INFINITE);
+            emblemRot.setInterpolator(new LinearInterpolator());
+            emblemRot.start();
+        }
+        if (glow != null) {
+            emblemGlowPulse = ObjectAnimator.ofFloat(glow, View.ALPHA, 0.5f, 1f, 0.5f);
+            emblemGlowPulse.setDuration(1500);
+            emblemGlowPulse.setRepeatCount(ValueAnimator.INFINITE);
+            emblemGlowPulse.start();
+        }
 
         setupNumpad();
         if (precaptureEnabled) startPrecaptureTimer();
@@ -380,6 +400,10 @@ public class LockScreenV2Activity extends Activity {
     private void stopAll() {
         try { if (splashTimer != null) splashTimer.cancel(); } catch (Exception e) {}
         try { if (splashLineAnim != null) splashLineAnim.cancel(); } catch (Exception e) {}
+        try { if (emblemRot != null) emblemRot.cancel(); } catch (Exception e) {}
+        try { if (emblemGlowPulse != null) emblemGlowPulse.cancel(); } catch (Exception e) {}
+        emblemRot = null;
+        emblemGlowPulse = null;
         cancelPrecaptureTimer();
         stopVolumeWatchdog();
         if (fxDrawable != null) {
