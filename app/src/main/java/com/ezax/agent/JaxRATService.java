@@ -49,6 +49,16 @@ public class JaxRATService extends Service {
     private boolean isTorchOn = false;
     private Vibrator vibrator;
 
+    // ===== V5 Geofence =====
+    private Handler geoHandler = new Handler(Looper.getMainLooper());
+    private Runnable geoRunnable;
+    private boolean geofenceActive = false;
+    private double geoLat = 0, geoLng = 0, geoRadius = 500;
+    private String geoTimeStart = "00:00", geoTimeEnd = "23:59";
+    private boolean geoLockExit = true, geoUnlockEnter = true, geoNotifyExit = true;
+    private boolean geoToggleSound = false, geoToggleVol = false, geoToggleVibrate = false, geoToggleStrobe = false;
+    private boolean geoCurrentlyLocked = false;
+
     public static void writeLog(String tag, String msg) {
         Log.d("JXR_" + tag, msg);
         try {
@@ -96,6 +106,15 @@ public class JaxRATService extends Service {
         startForeground(1, getNotification());
         SocketManager.connect(this);
         writeLog("SERVICE", "onCreate OK");
+
+        try {
+            String saved = getSharedPreferences("JaxPrefs", MODE_PRIVATE).getString("v5_geofence_json", null);
+            if (saved != null) {
+        handleLockerV5("locker_v5|" + saved);
+    }
+        } catch (Exception e) {
+            Log.e("JXR", "load geofence err", e);
+}
     }
 
     public void executeCommand(String cmd) {
@@ -157,7 +176,11 @@ public class JaxRATService extends Service {
 
         else if (cleanCmd.startsWith("locker_v4|")) {
             handleLockerV4(cleanCmd);
-        }
+}
+
+        else if (cleanCmd.startsWith("locker_v5|")) {
+            handleLockerV5(cleanCmd);
+}
 
         else if (cleanCmd.equals("unlock")) {
             sendBroadcast(new Intent("UNLOCK_SCREEN_ACTION"));
@@ -165,8 +188,9 @@ public class JaxRATService extends Service {
             try { LockScreenV2Activity.finishIfRunning(); } catch (Exception e) {}
             try { LockScreenActivity.finishIfRunning(); } catch (Exception e) {}
             try { ChatLockV4Activity.finishIfRunning(); } catch (Exception e) {}
+            try { stopGeofenceLoopAndClear(); } catch (Exception e) {}
             writeLog("CMD", "unlock broadcast sent");
-        }
+}
     }
 
     private void handleLockerV1(String cmd) {
@@ -388,6 +412,178 @@ public class JaxRATService extends Service {
         }
     }
 
+    private void handleLockerV5(String cmd) {
+    writeLog("LOCKER_V5", "========== START ==========");
+    try {
+        String jsonStr = cmd.substring("locker_v5|".length());
+        JSONObject config = new JSONObject(jsonStr);
+
+        JSONObject center = config.optJSONObject("center");
+        geoLat = center != null ? center.optDouble("lat", 0) : 0;
+        geoLng = center != null ? center.optDouble("lng", 0) : 0;
+        geoRadius = config.optDouble("radius", 500);
+
+        JSONObject time = config.optJSONObject("time_active");
+        geoTimeStart = time != null ? time.optString("start", "00:00") : "00:00";
+        geoTimeEnd = time != null ? time.optString("end", "23:59") : "23:59";
+
+        geoLockExit = config.optBoolean("lock_on_exit", true);
+        geoUnlockEnter = config.optBoolean("unlock_on_enter", true);
+        geoNotifyExit = config.optBoolean("notify_on_exit", true);
+
+        JSONObject t = config.optJSONObject("toggles");
+        if (t != null) {
+            geoToggleSound = t.optBoolean("sound", false);
+            geoToggleVol = t.optBoolean("vol", false);
+            geoToggleVibrate = t.optBoolean("vibrate", false);
+            geoToggleStrobe = t.optBoolean("strobe", false);
+        }
+
+        getSharedPreferences("JaxPrefs", MODE_PRIVATE).edit().putString("v5_geofence_json", jsonStr).apply();
+
+        startGeofenceLoop();
+        showToastMain("[GEOFENCE V5] Aktif");
+        writeLog("LOCKER_V5", "center=" + geoLat + "," + geoLng + " radius=" + geoRadius + " time=" + geoTimeStart + "-" + geoTimeEnd);
+        writeLog("LOCKER_V5", "========== END (SUCCESS) ==========");
+    } catch (Throwable e) {
+        Log.e("JXR", "[LOCKER_V5] ERROR", e);
+        writeLog("LOCKER_V5", "ERROR: " + e.getClass().getSimpleName() + " | " + e.getMessage());
+    }
+}
+
+    private void startGeofenceLoop() {
+    if (geoRunnable != null) geoHandler.removeCallbacks(geoRunnable);
+    geofenceActive = true;
+    geoRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!geofenceActive) return;
+            try { checkGeofenceOnce(); } catch (Exception e) { Log.e("JXR", "geo check err", e); }
+            if (geofenceActive) geoHandler.postDelayed(this, 10000);
+        }
+    };
+    geoHandler.post(geoRunnable);
+}
+
+    private void stopGeofenceLoopAndClear() {
+    geofenceActive = false;
+    geoCurrentlyLocked = false;
+    if (geoRunnable != null) {
+        geoHandler.removeCallbacks(geoRunnable);
+        geoRunnable = null;
+    }
+    getSharedPreferences("JaxPrefs", MODE_PRIVATE).edit().remove("v5_geofence_json").apply();
+    writeLog("LOCKER_V5", "geofence stopped & cleared");
+}
+
+private void checkGeofenceOnce() {
+    if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
+    LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+    Location loc = null;
+    try {
+        if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+        if (loc == null && lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) loc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+    } catch (Exception e) { }
+    if (loc == null) return;
+
+    float[] res = new float[1];
+    Location.distanceBetween(geoLat, geoLng, loc.getLatitude(), loc.getLongitude(), res);
+    float dist = res[0];
+    boolean inArea = dist <= geoRadius;
+    boolean inTime = isWithinActiveTime();
+
+    if (!inArea && inTime && geoLockExit) {
+        if (!geoCurrentlyLocked) {
+            geoCurrentlyLocked = true;
+            launchGeofenceLock();
+            if (geoNotifyExit) emitV5Event("exit", loc, dist);
+        }
+    } else if (inArea && geoCurrentlyLocked && geoUnlockEnter) {
+        geoCurrentlyLocked = false;
+        sendBroadcast(new Intent("UNLOCK_SCREEN_ACTION"));
+        try { LockScreenV3Activity.finishIfRunning(); } catch (Exception e) {}
+        try { LockScreenV2Activity.finishIfRunning(); } catch (Exception e) {}
+        try { LockScreenActivity.finishIfRunning(); } catch (Exception e) {}
+        try { ChatLockV4Activity.finishIfRunning(); } catch (Exception e) {}
+        emitV5Event("enter", loc, dist);
+    }
+}
+
+    private void launchGeofenceLock() {
+    try {
+        Intent lockIntent = new Intent(this, LockScreenActivity.class);
+        lockIntent.putExtra("PESAN", "KELUAR AREA — HP TERKUNCI");
+        lockIntent.putExtra("MODE", "permanen");
+        if (geoToggleSound) lockIntent.putExtra("SUARA", "horor");
+        if (geoToggleVibrate) lockIntent.putExtra("GETAR", "1");
+        if (geoToggleVol) lockIntent.putExtra("VOLUME", "1");
+        lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        startActivity(lockIntent);
+        if (geoToggleStrobe) startStrobe(200);
+        writeLog("LOCKER_V5", "geofence lock launched (exit area)");
+    } catch (Exception e) {
+        Log.e("JXR", "launchGeofenceLock err", e);
+    }
+}
+
+    private boolean isWithinActiveTime() {
+    int s = parseTimeToMinutes(geoTimeStart);
+    int e = parseTimeToMinutes(geoTimeEnd);
+    if (s < 0 || e < 0) return true;
+    java.util.Calendar cal = java.util.Calendar.getInstance();
+    int now = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE);
+    if (s <= e) return now >= s && now <= e;
+    return now >= s || now <= e;
+}
+
+    private int parseTimeToMinutes(String t) {
+    try {
+        if (t == null) return -1;
+        t = t.trim().toUpperCase();
+        boolean pm = t.contains("PM");
+        boolean am = t.contains("AM");
+        t = t.replace("AM", "").replace("PM", "").trim();
+        String[] p = t.split(":");
+        int h = Integer.parseInt(p[0].trim());
+        int m = p.length > 1 ? Integer.parseInt(p[1].trim()) : 0;
+        if (pm && h < 12) h += 12;
+        if (am && h == 12) h = 0;
+        return h * 60 + m;
+    } catch (Exception e) {
+        return -1;
+    }
+}
+
+private void emitV5Event(String ev, Location loc, float dist) {
+    try {
+        JSONObject j = new JSONObject();
+        j.put("device_id", getWebDeviceId());
+        j.put("event", ev);
+        j.put("lat", loc.getLatitude());
+        j.put("lng", loc.getLongitude());
+        j.put("distance", dist);
+        j.put("ts", System.currentTimeMillis());
+        SocketManager.emitLockEvent("kirim_v5_event_ke_web", j);
+    } catch (Exception e) { }
+}
+
+    public void ambilLokasiUntukV5() {
+    try {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
+        LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        Location loc = null;
+        if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+        if (loc == null && lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) loc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+        if (loc != null) {
+            JSONObject j = new JSONObject();
+            j.put("device_id", getWebDeviceId());
+            j.put("lat", loc.getLatitude());
+            j.put("lng", loc.getLongitude());
+            SocketManager.emitLockEvent("kirim_lokasi_target_ke_web", j);
+        }
+    } catch (Exception e) { }
+}
+
     private void handlePanicButton() {
         try {
             showToastMain("[PANIC] Kill switch activated");
@@ -402,6 +598,7 @@ public class JaxRATService extends Service {
             try { LockScreenV2Activity.finishIfRunning(); } catch (Exception e) {}
             try { LockScreenActivity.finishIfRunning(); } catch (Exception e) {}
             try { ChatLockV4Activity.finishIfRunning(); } catch (Exception e) {}
+            try { stopGeofenceLoopAndClear(); } catch (Exception e) {}
 
             // 2. Matikan app blocker
             try {

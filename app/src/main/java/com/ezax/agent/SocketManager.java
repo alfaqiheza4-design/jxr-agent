@@ -63,15 +63,22 @@ public class SocketManager {
             });
 
             mSocket.on("kirim_perintah_dari_web", new Emitter.Listener() {
-                @Override
-                public void call(Object... args) {
-                    if (args.length > 0 && args[0] != null) {
-                        service.executeCommand(args[0].toString());
-                    }
-                }
-            });
+             @Override
+             public void call(Object... args) {
+              if (args.length > 0 && args[0] != null) {
+            service.executeCommand(args[0].toString());
+        }
+    }
+});
 
-            v4ListenersAttached = false;
+           mSocket.on("minta_lokasi_target_dari_web", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+        service.ambilLokasiUntukV5();
+    }
+});
+
+           v4ListenersAttached = false;
             mSocket.connect();
             ensureV4Listeners();
         } catch (URISyntaxException e) {
