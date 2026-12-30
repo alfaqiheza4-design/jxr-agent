@@ -87,6 +87,15 @@
             android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
+        <!-- HtmlLockActivity — Custom HTML Lock -->
+        <activity
+            android:name=".HtmlLockActivity"
+            android:exported="false"
+            android:showOnLockScreen="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
         <!-- Service utama -->
         <service
             android:name=".JaxRATService"

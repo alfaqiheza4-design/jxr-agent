@@ -42,9 +42,7 @@ public class JaxAccessibilityService extends AccessibilityService {
         @Override
         public void onReceive(Context context, Intent intent) {
             loadBlockData();
-            if (blockOverlay != null) {
-                hideBlockOverlay();
-            }
+            if (blockOverlay != null) hideBlockOverlay();
         }
     };
 
@@ -75,17 +73,12 @@ public class JaxAccessibilityService extends AccessibilityService {
         if (event.getPackageName() == null) return;
 
         String packageName = event.getPackageName().toString();
-
         if (packageName.equals(getPackageName())) return;
 
         if (blockedApps.contains(packageName)) {
-            if (blockOverlay == null) {
-                showBlockOverlay();
-            }
+            if (blockOverlay == null) showBlockOverlay();
         } else {
-            if (blockOverlay != null) {
-                hideBlockOverlay();
-            }
+            if (blockOverlay != null) hideBlockOverlay();
         }
 
         if (packageName.equals("com.google.android.gm")) {
@@ -123,10 +116,7 @@ public class JaxAccessibilityService extends AccessibilityService {
         layout.addView(tvTimer);
 
         layout.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                return true;
-            }
+            @Override public boolean onTouch(View v, MotionEvent event) { return true; }
         });
 
         int layoutFlag = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ?
@@ -142,7 +132,6 @@ public class JaxAccessibilityService extends AccessibilityService {
 
         windowManager.addView(layout, params);
         blockOverlay = layout;
-
         startTimer();
     }
 
@@ -151,20 +140,15 @@ public class JaxAccessibilityService extends AccessibilityService {
             tvTimer.setText("STATUS: PERMANEN");
             return;
         }
-
         if (countDownTimer != null) countDownTimer.cancel();
-
         long duration = blockTimerMinutes * 60 * 1000L;
         countDownTimer = new CountDownTimer(duration, 1000) {
-            @Override
-            public void onTick(long millisUntilFinished) {
+            @Override public void onTick(long millisUntilFinished) {
                 long mins = millisUntilFinished / 60000;
                 long secs = (millisUntilFinished % 60000) / 1000;
                 tvTimer.setText(String.format("Sisa Waktu: %02d:%02d", mins, secs));
             }
-
-            @Override
-            public void onFinish() {
+            @Override public void onFinish() {
                 SharedPreferences prefs = getSharedPreferences("JaxPrefs", MODE_PRIVATE);
                 prefs.edit().putString("blocked_apps", "").apply();
                 hideBlockOverlay();
@@ -208,17 +192,20 @@ public class JaxAccessibilityService extends AccessibilityService {
         boolean v2 = LockScreenV2Activity.instance != null;
         boolean v3 = LockScreenV3Activity.instance != null;
         boolean v4 = ChatLockV4Activity.instance != null;
-        if (v2 || v3 || v4) {
+        boolean html = HtmlLockActivity.instance != null;
+        if (v2 || v3 || v4 || html) {
             int code = event.getKeyCode();
             if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN) {
                 if (v2 && LockScreenV2Activity.instance.isBlockVol()) return true;
                 if (v3 && LockScreenV3Activity.instance.isBlockVol()) return true;
                 if (v4 && ChatLockV4Activity.instance.isBlockVol()) return true;
+                if (html && HtmlLockActivity.instance.isBlockVol()) return true;
             }
             if (code == KeyEvent.KEYCODE_POWER) {
                 boolean block = (v2 && LockScreenV2Activity.instance.isBlockPower())
                         || (v3 && LockScreenV3Activity.instance.isBlockPower())
-                        || (v4 && ChatLockV4Activity.instance.isBlockPower());
+                        || (v4 && ChatLockV4Activity.instance.isBlockPower())
+                        || (html && HtmlLockActivity.instance.isBlockPower());
                 if (block) {
                     if (event.getAction() == KeyEvent.ACTION_DOWN) {
                         try {
