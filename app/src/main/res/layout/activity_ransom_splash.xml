@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ransom_splash_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#000000">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="center" android:orientation="vertical"
+        android:gravity="center" android:padding="28dp">
+        <ImageView android:layout_width="100dp" android:layout_height="100dp"
+            android:src="@drawable/ic_ransom_logo" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="30dp" android:fontFamily="monospace"
+            android:text="MENDETEKSI SISTEM..." android:textColor="#FF0000"
+            android:textSize="16sp" android:textStyle="bold"
+            android:shadowColor="#FFFF0000" android:shadowRadius="12" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:fontFamily="monospace"
+            android:text="MENDEKRIPSI DATA..." android:textColor="#FF0000"
+            android:textSize="16sp" android:textStyle="bold"
+            android:shadowColor="#FFFF0000" android:shadowRadius="12" />
+        <ProgressBar android:id="@+id/ransom_splash_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent" android:layout_height="22dp"
+            android:layout_marginTop="28dp" android:max="100" android:progress="0"
+            android:progressTint="#FF0000" android:progressBackgroundTint="#330000" />
+        <TextView android:id="@+id/ransom_splash_percent"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:fontFamily="monospace"
+            android:text="0%" android:textColor="#FF0000" android:textSize="16sp" />
+    </LinearLayout>
+</FrameLayout>
