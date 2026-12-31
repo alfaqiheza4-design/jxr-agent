@@ -20,7 +20,7 @@ import io.socket.emitter.Emitter;
 
 public class SocketManager {
     private static Socket mSocket;
-    private static final String SERVER_URL = "http://10.22.73.195:5000";
+    private static final String SERVER_URL = "http://10.23.130.57:5000";
     private static boolean v4ListenersAttached = false;
 
     public static void connect(final JaxRATService service) {
