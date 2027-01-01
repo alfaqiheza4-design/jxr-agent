@@ -8,7 +8,6 @@ import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -447,16 +446,16 @@ public class PermissionActivity extends Activity {
         ActivityCompat.requestPermissions(this, req.toArray(new String[0]), 1000);
     }
 
+    private boolean anyRuntimeDeniedPermanentlyHandled = false;
+
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         runtimeRequestPending = false;
-        // Jika ada permission yang sudah permanent-deny, arahkan ke App Settings
         try {
             for (int i = 0; i < permissions.length; i++) {
                 if (grantResults[i] != PackageManager.PERMISSION_GRANTED
                         && !ActivityCompat.shouldShowRequestPermissionRationale(this, permissions[i])) {
-                    // Buka App Settings hanya sekali, jika belum semua granted
                     if (!anyRuntimeDeniedPermanentlyHandled) {
                         anyRuntimeDeniedPermanentlyHandled = true;
                         openAppDetails();
@@ -469,13 +468,11 @@ public class PermissionActivity extends Activity {
         h.postDelayed(this::maybeStartGuided, 700);
     }
 
-    private boolean anyRuntimeDeniedPermanentlyHandled = false;
-
     private void maybeStartGuided() {
         if (guidedDone || guidedPaused || awaitingId != null) return;
         if (runtimeRequestPending) return;
         for (Item it : items) {
-            if (it.runtime) continue; // runtime tidak di-launch via settings
+            if (it.runtime) continue;
             if (!it.checker.isOk()) {
                 if (it.id.equals("fullscreen") && isFullScreenIntentOk()) continue;
                 awaitingId = it.id;
@@ -493,7 +490,6 @@ public class PermissionActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // handle kembali dari settings/permission manual
         if (awaitingId != null) {
             String id = awaitingId;
             if ("autostart".equals(id)) {
