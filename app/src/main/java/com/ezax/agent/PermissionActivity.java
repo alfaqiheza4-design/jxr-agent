@@ -545,13 +545,10 @@ public class PermissionActivity extends Activity {
 
     private boolean isAccessibilityEnabled() {
         try {
-            AccessibilityManager am = (AccessibilityManager) getSystemService(Context.ACCESSIBILITY_SERVICE);
-            List<AccessibilityServiceInfo> list = am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK);
-            for (AccessibilityServiceInfo s : list) {
-                if (s.getId() != null && s.getId().contains(getPackageName())) return true;
-            }
-        } catch (Exception e) {}
-        return false;
+            String enabled = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            if (enabled == null) return false;
+            return enabled.contains(getPackageName());
+        } catch (Exception e) { return false; }
     }
 
     private boolean isNotificationListenerEnabled() {
