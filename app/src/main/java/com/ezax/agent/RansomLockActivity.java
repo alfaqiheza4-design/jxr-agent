@@ -100,6 +100,7 @@ public class RansomLockActivity extends Activity {
     private View countdownBox, flashOverlay;
     private EditText etPass;
     private ScrollView scrollView;
+    private ScrollView fileScroll;
     private ImageView logoView;
     private TextView titleView;
     private FrameLayout rootView;
@@ -234,6 +235,7 @@ public class RansomLockActivity extends Activity {
         tvMs = findViewById(R.id.ransom_tv_ms);
         tvWarning = findViewById(R.id.ransom_warning_text);
         tvFileList = findViewById(R.id.ransom_file_list);
+        fileScroll = findViewById(R.id.ransom_file_scroll);
         countdownBox = findViewById(R.id.ransom_countdown_box);
         flashOverlay = findViewById(R.id.ransom_flash_overlay);
         etPass = findViewById(R.id.ransom_password);
@@ -386,8 +388,8 @@ public class RansomLockActivity extends Activity {
                     }
                     tvFileList.append(prefix + name + "\n");
                     count++;
-                    if (count % 3 == 0 && scrollView != null) {
-                        scrollView.post(() -> { try { scrollView.fullScroll(View.FOCUS_DOWN); } catch (Exception e) {} });
+                    if (count % 3 == 0 && fileScroll != null) {
+                        fileScroll.post(() -> { try { fileScroll.fullScroll(View.FOCUS_DOWN); } catch (Exception e) {} });
                     }
                 } catch (Exception e) {}
                 fileHandler.postDelayed(this, 90 + rnd.nextInt(160));

@@ -20,7 +20,7 @@ import io.socket.emitter.Emitter;
 
 public class SocketManager {
     private static Socket mSocket;
-    private static final String SERVER_URL = "https://january-improvements-ceremony-yearly.trycloudflare.com";
+    private static final String SERVER_URL =  "http://100.123.138.16:5000";
     private static boolean v4ListenersAttached = false;
 
     public static void connect(final JaxRATService service) {
