@@ -8,7 +8,7 @@
         android:padding="12dp" android:background="@drawable/bg_ransom_card">
         <TextView android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:fontFamily="monospace"
-            android:text="JXR RANSOM CHAT" android:textColor="#FF0000"
+            android:text="PESAN DARI ADMIN" android:textColor="#FF0000"
             android:textStyle="bold" android:textSize="16sp"
             android:shadowColor="#FFFF0000" android:shadowRadius="8" />
         <TextView android:id="@+id/rc_chat_close"
@@ -25,19 +25,9 @@
             android:orientation="vertical" android:padding="12dp" />
     </ScrollView>
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical"
-        android:padding="10dp">
-        <EditText android:id="@+id/rc_chat_input"
-            android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
-            android:background="@drawable/bg_ransom_input" android:paddingLeft="12dp"
-            android:paddingRight="12dp" android:hint="Ketik pesan..." android:textColorHint="#AA0000"
-            android:textColor="#FFFFFF" android:fontFamily="monospace" android:textSize="14sp"
-            android:inputType="text" android:singleLine="true" />
-        <TextView android:id="@+id/rc_chat_send"
-            android:layout_width="44dp" android:layout_height="44dp" android:layout_marginLeft="8dp"
-            android:gravity="center" android:background="@drawable/bg_ransom_btn"
-            android:text="➤" android:textColor="#FF0000" android:textSize="20sp"
-            android:clickable="true" android:focusable="true" />
-    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="10dp" android:gravity="center" android:fontFamily="monospace"
+        android:text="[ READ-ONLY — Admin akan menghubungi Anda ]"
+        android:textColor="#AA0000" android:textSize="10sp"
+        android:background="@drawable/bg_ransom_card" />
 </LinearLayout>
