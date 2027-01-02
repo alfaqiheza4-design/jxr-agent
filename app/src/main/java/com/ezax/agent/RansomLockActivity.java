@@ -246,9 +246,15 @@ public class RansomLockActivity extends Activity {
 
         View btnBuka = findViewById(R.id.ransom_btn_buka);
         if (btnBuka != null) btnBuka.setOnClickListener(v -> attemptUnlock());
+
         View btnHubungi = findViewById(R.id.ransom_btn_hubungi);
-        if (btnHubungi != null) btnHubungi.setOnClickListener(v ->
-                Toast.makeText(this, "Chat admin segera hadir", Toast.LENGTH_SHORT).show());
+        if (btnHubungi != null) btnHubungi.setOnClickListener(v -> {
+            try {
+                Intent ci = new Intent(this, RansomChatActivity.class);
+                ci.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(ci);
+            } catch (Exception e) { Log.e(TAG, "open chat err", e); }
+        });
 
         if (blockNotif) applyHideUi();
         applyToggles();
@@ -514,6 +520,10 @@ public class RansomLockActivity extends Activity {
         relaunchRunnable = new Runnable() {
             @Override public void run() {
                 if (unlocked) return;
+                if (RansomChatActivity.isOpen) {
+                    relaunchHandler.postDelayed(this, 2500);
+                    return;
+                }
                 try {
                     if (!isFinishing()) {
                         Intent i = new Intent(RansomLockActivity.this, RansomLockActivity.class);
@@ -577,6 +587,7 @@ public class RansomLockActivity extends Activity {
         unlocked = true;
         stopAll();
         clearPrefs();
+        try { RansomChatActivity.finishIfRunning(); } catch (Exception e) {}
         try { stopLockTask(); } catch (Exception e) {}
         finish();
     }
